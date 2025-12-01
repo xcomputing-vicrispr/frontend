@@ -1,0 +1,719 @@
+<script setup lang="ts">
+import {ref, onMounted, computed} from "vue";
+import {getData, getDNAfromGeneName, getSeq} from "../api.ts";
+import {selectedSpeciesOption} from "../api.ts";
+import {selectedForOption, indexComputing} from "../api.ts";
+import {useRouter} from "vue-router";
+import PrimerSettings from "./PrimerSettings.vue";
+import { useTaskStore, usePrimerConfigStore } from '../globalVar';
+import {toast} from "vue3-toastify";
+
+const generalSetting = ref(false);
+const enzimSetting = ref(false);
+const primerSetting = ref(false);
+const advanceSearch = ref(false);
+
+//general setting
+const sgRNA_len = ref(20)
+const targetRegion = ref("exon");
+const promoterLeft = ref(200);
+const promoterRight = ref(200);
+const isoformUnion = ref("yes");
+const generalFlank = ref(0);
+const mingc = ref(10);
+const maxgc = ref(90);
+const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
+
+//enzim setting
+const customPam = ref("");
+const pam = ref("NGG");
+const offTargetMethod = ref("mismatch-protospacer");
+const protospacerMismatch = ref(3);
+const seedMismatch = ref(0);
+const requi5 = ref("none");
+
+
+const message = ref("");
+const dnaSeq = ref("");
+const nmdList = ref("");
+const uList = ref("");
+const dnaBE = ref("default");
+const task_id = ref("");
+const chrstart = ref(0);
+const chrstop = ref(1);
+const cnt = ref(0);
+
+const taskStore = useTaskStore()
+
+const router = useRouter()
+const data = ref(null)
+
+
+onMounted(async () => {
+  let x = await getData();
+  nmdList.value = x.first;
+  uList.value = x.users;
+  console.log(nmdList.value)
+  console.log(uList.value)
+});
+
+
+const handleGeneNameEntrySubmit = async () => {
+  if (pam.value === "custom") {
+    console.log(363636)
+    console.log("pam", pam.value)
+    console.log("pam", customPam.value)
+    const x = customPam.value
+    console.log(x)
+    if (!x) {
+      toast.error("Please enter a custom PAM sequence");
+      return;
+    }
+    if (x.length < 3 || x.length > 8) {
+      console.log("init")
+      toast.error("Chua support custom pam co do dai > 8");
+      return;
+    }
+    console.log(111)
+    const iupacRegex = /^[ACGTRYKMSWBDHVN]+$/i
+    if (!iupacRegex.test(x)) {
+      toast.error('ko đúng định dnag')
+      return
+    }
+    pam.value = customPam.value;
+  }
+  let x = -1
+  if (offTargetMethod.value === "mismatch-protospacer") {
+    offTargetMethod.value = 0, x = protospacerMismatch.value
+  } else offTargetMethod.value = 1, x = seedMismatch.value
+  console.log(111212)
+
+
+  const primerCS = usePrimerConfigStore()
+
+  try {
+    data.value = await getDNAfromGeneName(sgRNA_len.value, dnaSeq.value ,selectedSpeciesOption.value,
+      targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value,
+      scaffoldSeq.value, // general settings
+      pam.value, requi5.value, offTargetMethod.value, x, //enzyme settings
+      primerCS.min_product_size, primerCS.max_product_size, 
+      primerCS.min_primer_size, primerCS.max_primer_size, primerCS.optimal_primer_size, 
+      primerCS.min_tm, primerCS.max_tm, primerCS.optimal_tm
+    );
+    console.log(data.value)
+    task_id.value = data.value.task_id
+    console.log(data.value.first)
+    router.push({ name: 'result', params: { id: data.value.first } })
+  } catch (error: any) {
+  console.error("Lỗi:", error);
+  router.push({
+    name: 'error',
+    state: {
+      errorStatus: error.response?.status || 500,
+      errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
+    }
+  });
+}
+}
+
+function reformat(filename: string): string {
+  filename = filename.charAt(3).toUpperCase() + "." + filename.slice(4);
+  return filename;
+}
+
+function showSetting(type) {
+  if (type === "general") {
+    generalSetting.value = !generalSetting.value;    enzimSetting.value = false;    primerSetting.value = false;
+    advanceSearch.value = false;
+  }
+  if (type === "enzim") {
+    enzimSetting.value = !enzimSetting.value;    generalSetting.value = false;    primerSetting.value = false;
+    advanceSearch.value = false;
+  }
+  if (type === "primer") {
+    primerSetting.value = !primerSetting.value;    generalSetting.value = false;    enzimSetting.value = false;
+    advanceSearch.value = false;
+  }
+  if (type === "advance") {
+    primerSetting.value = false;    generalSetting.value = false;    enzimSetting.value = false;
+    advanceSearch.value = !advanceSearch.value;
+  }
+}
+
+function resetSetting() {
+  const primerStore = usePrimerConfigStore()
+  primerStore.resetPrimerConfig()
+}
+</script>
+
+<template>
+  <div class="form-container">
+    <div class="form-header">
+      <h1 class="form-title">Gene Name</h1>
+    </div>
+
+    <form @submit.prevent="handleGeneNameEntrySubmit" class="main-form">
+      <!-- Main Input Section -->
+      <div class="input-section">
+        <!-- Target Input -->
+        <div class="input-group">
+          <label class="input-label">Target</label>
+          <input
+            v-model="dnaSeq"
+            class="main-input"
+            placeholder="Gene ID or Name"
+          >
+          <p class="input-hint">Gene name entry here</p>
+        </div>
+
+        <!-- Species Selection -->
+        <div class="input-group">
+          <label class="input-label">Genome</label>
+          <div class="select-wrapper">
+            <select v-model="selectedSpeciesOption" class="form-select">
+              <option v-for="item in nmdList" :key="item" :value="item">
+                {{ reformat(item) }}
+              </option>
+              <option value="r570">Sugarcane R570 (Saccharum officinarum x spontaneum)</option>
+              <option value="osativa70">Oryza Sativum 7.0</option>
+              <option value="hg38">Homo Sapien(hg38)</option>
+            </select>
+            <div class="select-icon">+</div>
+          </div>
+        </div>
+
+          <div class="input-group">
+          <label class="input-label">RNA Scaffold</label>
+          <input
+            v-model="scaffoldSeq"
+            class="main-input"
+            placeholder="RNA Scaffold Sequence"
+          >
+          <p class="input-hint">Use to predict structure of sgRNA and trancrRNA</p>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">sgRNA length</label>
+            <div class="select-wrapper">
+              <select v-model="sgRNA_len" class="form-select">
+                <option value="16">16</option>
+                <option value="17">17</option>
+                <option value="18">18</option>
+                <option value="19">19</option>
+                <option value="20">20</option>
+                <option value="21">21</option>
+                <option value="22">22</option>
+                <option value="23">23</option>
+              </select>
+            </div>
+          </div>
+
+        <div class="input-group">
+          <label class="input-label">PAM</label>
+          <div class="select-wrapper">
+            <select v-model="pam" class="form-select">
+              <option value="NGG">NGG</option>
+              <option value="NAG">NAG</option>
+              <option value="NGA">NGA</option>
+              <option value="NRG">NRG</option>
+              <option value="NNAGAAW">NNAGAAW</option>
+              <option value="NNNNGMTT">NNNNGMTT</option>
+              <option value="NNGRRT">NNGRRT</option>
+              <option value="custom">Use custom PAM</option>
+            </select>
+          </div>
+          
+          <input
+            v-if="pam === 'custom'"
+            v-model="customPam"
+            class="form-input mt-2"
+            type="text"
+            placeholder="Type your custom PAM here...."
+          />
+        </div>
+
+      </div>
+
+      <!-- Settings Content -->
+      <div class="settings-content">
+        <div v-if="advanceSearch" class="settings-panel">
+          <div class="setting-group">
+            <h3 class="setting-title">Target vaclwawd</h3>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" value="CDS" v-model="targetRegion" class="radio-input" />
+                <span class="radio-text">Coding region</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value="exon" v-model="targetRegion" class="radio-input" />
+                <span class="radio-text">All exons (inc. UTRs)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value="5utr" v-model="targetRegion" class="radio-input" />
+                <span class="radio-text">5' UTR</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value="3utr" v-model="targetRegion" class="radio-input" />
+                <span class="radio-text">3' UTR</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value="promoter" v-model="targetRegion" class="radio-input" />
+                <span class="radio-text">Promoter</span>
+              </label>
+            </div>
+            
+            <div v-if="targetRegion === 'promoter'" class="promoter-inputs">
+              <input type="number" v-model="promoterLeft" class="number-input" placeholder="Left"/>
+              <input type="number" v-model="promoterRight" class="number-input" placeholder="Right"/>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3 class="setting-title">Restrict targeting</h3>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" value=1 v-model="generalFlank" class="radio-input" />
+                <span class="radio-text">Include Flanking regions</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value=0 v-model="generalFlank" class="radio-input" />
+                <span class="radio-text">No include Flanking regions</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3 class="setting-title">Isoform consensus</h3>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" value="yes" v-model="isoformUnion" class="radio-input" />
+                <span class="radio-text">Intersection</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" value="no" v-model="isoformUnion" class="radio-input" />
+                <span class="radio-text">Union</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3 class="setting-title">DNA BE</h3>
+            <div class="gc-content">
+              <span class="gc-label">Minimum required GC content has to be between</span>
+              <div class="gc-inputs">
+                <span>min:</span>
+                <input type="number" v-model="mingc" value="10" min="10" max="90" class="gc-input" />
+                <span>and max:</span>
+                <input type="number" v-model="maxgc" value="90" min="10" max="90" class="gc-input" />
+              </div>
+            </div>
+          </div>
+          <div class="setting-group">
+            <h4 class="subsetting-title">Off-target using bowtie</h4>
+            <div class="radio-group">
+              <label class="radio-label off-target">
+                <input type="radio" value="mismatch-protospacer" v-model="offTargetMethod" class="radio-input" />
+                <span class="radio-text">
+                  Off-targets with up to 
+                  <input
+                    type="number" 
+                    v-model="protospacerMismatch" 
+                    min="0" max="3" 
+                    class="inline-number-input"
+                  /> mismatches in protospacer 
+                </span>
+              </label>
+              <label class="radio-label off-target">
+                <input type="radio" value="mismatch-seed" v-model="offTargetMethod" class="radio-input" />
+                <span class="radio-text">
+                  Off-targets with up to 
+                  <input 
+                    type="number" 
+                    v-model="seedMismatch" 
+                    min="0" max="3" 
+                    class="inline-number-input"
+                  /> mismatches in the distal region
+                </span>
+              </label>
+            </div>
+          </div>
+          <PrimerSettings />
+        </div>
+      </div>
+      
+      <button 
+        type="button" 
+        @click="resetSetting()" 
+        class="nav-btn reset-btn"
+      >
+        Reset Settings
+      </button>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button type="button" @click="showSetting('advance')" class="options-btn">ADVANCE</button>
+        <button type="submit" class="submit-btn">FIND TARGET SITES</button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.form-container {
+  background-color: #f5f5f5;
+  min-height: 100vh;
+  padding: 40px;
+  font-family: Arial, sans-serif;
+}
+
+.form-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.form-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #283618;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+.main-form {
+  max-width: 800px;
+  margin: 0 auto;
+  background-color: white;
+  border-radius: 16px;
+  padding: 40px;
+  box-shadow: 0 8px 32px rgba(40, 54, 24, 0.1);
+  border: 2px solid #606C38;
+}
+
+/* Input Section */
+.input-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 40px;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.input-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #283618;
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+
+.main-input {
+  padding: 14px 16px;
+  border: 2px solid #606C38;
+  border-radius: 8px;
+  font-size: 16px;
+  color: #283618;
+  background-color: white;
+  transition: all 0.3s ease;
+}
+
+.main-input:focus {
+  outline: none;
+  border-color: #606C38;
+  background-color: #f9f9f9;
+  box-shadow: 0 0 0 4px rgba(96, 108, 56, 0.1);
+}
+
+.main-input::placeholder {
+  color: #666;
+}
+
+.input-hint {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+.select-wrapper {
+  position: relative;
+}
+
+.form-select {
+  width: 100%;
+  padding: 14px 40px 14px 16px;
+  border: 2px solid #606C38;
+  border-radius: 8px;
+  font-size: 16px;
+  color: #283618;
+  background-color: white;
+  appearance: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: #606C38;
+  background-color: #f9f9f9;
+  box-shadow: 0 0 0 4px rgba(96, 108, 56, 0.1);
+}
+
+.select-icon {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  color: #606C38;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Settings Navigation */
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.nav-btn {
+  padding: 12px 24px;
+  border: 2px solid #606C38;
+  border-radius: 8px;
+  background-color: white;
+  color: #606C38;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  width: 100%;
+  text-align: center;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+  background-color: #606C38;
+  color: white;
+  border-color: #606C38;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(96, 108, 56, 0.3);
+}
+
+.reset-btn {
+  border-color: #283618;
+  color: #283618;
+  background-color: white;
+}
+
+.reset-btn:hover {
+  background-color: #283618;
+  color: white;
+  border-color: #283618;
+}
+
+/* Settings Content */
+.settings-content {
+  margin-bottom: 40px;
+}
+
+.settings-panel {
+  background-color: #f9f9f9;
+  border-radius: 12px;
+  padding: 32px;
+  border: 1px solid #606C38;
+}
+
+.setting-group {
+  margin-bottom: 32px;
+}
+
+.setting-group:last-child {
+  margin-bottom: 0;
+}
+
+.setting-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #283618;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #606C38;
+}
+
+.subsetting-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #606C38;
+  margin: 24px 0 12px 0;
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.radio-label:hover {
+  background-color: rgba(96, 108, 56, 0.05);
+}
+
+.radio-input {
+  margin-right: 12px;
+  accent-color: #606C38;
+}
+
+.radio-text {
+  font-size: 15px;
+  color: #283618;
+  font-weight: 500;
+}
+
+.custom-pam,
+.off-target {
+  align-items: flex-start;
+}
+
+.custom-input,
+.inline-number-input {
+  margin-left: 8px;
+  padding: 4px 8px;
+  border: 1px solid #606C38;
+  border-radius: 4px;
+  font-size: 14px;
+  width: 80px;
+  color: #283618;
+}
+
+.promoter-inputs {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.number-input {
+  padding: 8px 12px;
+  border: 1px solid #606C38;
+  border-radius: 6px;
+  font-size: 14px;
+  width: 100px;
+  color: #283618;
+}
+
+.gc-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gc-label {
+  font-size: 15px;
+  color: #283618;
+  font-weight: 500;
+}
+
+.gc-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gc-input {
+  width: 60px;
+  padding: 6px 8px;
+  border: 1px solid #606C38;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 14px;
+  color: #283618;
+}
+
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.options-btn {
+  padding: 16px 32px;
+  background-color: #606C38;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.options-btn:hover {
+  background-color: #283618;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(96, 108, 56, 0.3);
+}
+
+.submit-btn {
+  padding: 16px 32px;
+  background-color: #BC6C25;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.submit-btn:hover {
+  background-color: #DDA15E;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(188, 108, 37, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .input-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .settings-nav {
+    flex-direction: column;
+  }
+  
+  .nav-btn {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+  }
+  
+  .options-btn,
+  .submit-btn {
+    width: 100%;
+  }
+}
+</style>

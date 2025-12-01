@@ -1,0 +1,52 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import Home from "../src/Home.vue";
+import LookUp from "../src/LookUp.vue";
+import ResultDetails from "../src/ResultDetails.vue";
+import ErrorPage from "../src/ErrorPage.vue";
+import Result from "../src/Result.vue";
+import Visualize from "../src/Visualize.vue";
+import UploadNonModel from "../src/UploadNonModel.vue";
+import LogIn from "../src/components/Authen/LogIn.vue";
+import SignUp from "../src/components/Authen/SignUp.vue";
+import GenomeManagementLogged from "../src/components/GenomeManagementLogged.vue"; 
+import { useAuthStore } from '../src/globalVar' 
+
+
+
+const routes = [
+  { path: '/', component: Home},
+  { path:'/visualize', component: Visualize},
+  { path: '/lookUp', component: LookUp },
+  { path: '/results/:id', name: 'result', component: Result, props: true },
+  { path: '/results/:id/details/:itemId', name: 'result_detail', component: ResultDetails, props: true },
+  { path: '/upload_non_model', name: 'upload_non_model', component: UploadNonModel, props: true, meta: { requiresAuth: true } },
+  { path: '/login', name: 'login', component: LogIn, props: true },
+  { path: '/signup', name: 'signup', component: SignUp, props: true },
+  { path: '/genome_management', name: 'genome_management', component: GenomeManagementLogged, props: true, meta: { requiresAuth: true } },
+  {
+    path: "/error",
+    name: "error",
+    component: ErrorPage,
+    props: true
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+})
+
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore()
+  const isLoggedIn = authStore.isLoggedIn
+
+  if (to.meta.requiresAuth && !isLoggedIn) {
+    next({ name: 'login' })
+  } else {
+    next()
+  }
+})
+
+
+export default router

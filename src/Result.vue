@@ -1,0 +1,147 @@
+<template>
+  <div>
+    {{ status }}
+    <!-- Status: Processing/Pending -->
+    <sgRNAFounding v-if="status === 'queued' || status === 'Finding'" 
+                   :idnamefile="idnamefile"
+                   :status="status"
+                   :log="logQuery" />
+
+    <!-- Status: Success/Completed -->
+    <sgRNAFounded 
+    v-else-if="resultData != null && mn != null && full_template != null && 
+    (status === 'success' || status === 'calculating-index_processing' || status === 'no_result')"
+    :result-data="resultData"
+    :status="status"
+    :log="logQuery"
+    :id-namefile="idnamefile"
+    :table-data="tableData"
+    :exo-intro-data="exo_introData"
+    :vis-strand="vis_strand" 
+    :full-template="full_template"
+    :mn="mn"/>
+    
+    <!-- Status: Error/Failed -->
+    <sgRNAError v-else
+                :status="status"
+                :log="logQuery"
+                :id-namefile="idnamefile" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { getsgRNAListFromFile, getFastaData } from "./api.ts"
+import sgRNAFounding from './components/ResultHandle/sgRNAFounding.vue'
+import sgRNAFounded from './components/ResultHandle/sgRNAFounded.vue'
+import sgRNAError from './components/ResultHandle/sgRNAError.vue'
+
+const route = useRoute()
+const resultData = ref(null)
+const status = ref('')
+const task_type = ref('')
+const logQuery = ref('')
+const idnamefile = ref("")
+const queue_task_id = ref('')
+const tableData = ref<any[]>([])
+const vis_strand = ref<any[]>([])
+const exo_introData = ref<any[]>([])
+
+const full_template = ref(null)
+const mn = ref(null)
+
+onMounted(async () => {
+  idnamefile.value = route.params.id
+  const rawData = await getsgRNAListFromFile(idnamefile.value)
+  
+  console.log(rawData)
+  
+  // Lấy header (dòng đầu tiên)
+  const headerData = rawData[0]
+  status.value = headerData['status']
+  task_type.value = headerData['type_task']
+  console.log(status.value)
+  queue_task_id.value = headerData['queue_task_id']
+  logQuery.value = headerData['log']
+
+  const twobitfile = headerData['spec'] + ".2bit"
+  
+  console.log(status.value)
+  console.log(mn.value)
+  console.log(full_template.value)
+  // Nếu status là success/completed, xử lý data
+
+  console.log(task_type.value)
+  if (status.value === 'success' || status.value === 'calculating-index_processing' || status.value === 'no_result') {
+    resultData.value = rawData.slice(1)
+    exo_introData.value = rawData[rawData.length - 1]
+      
+    tableData.value = resultData.value.map(item => item.location)
+    vis_strand.value = resultData.value.map(item => item.strand)
+
+    if (task_type.value === 'fasta') {
+        mn.value = 0
+        full_template.value = headerData['name']
+        console.log("da vao dc day")
+    }
+    else if (task_type.value === 'coordinate') {
+      //neu no la coordinate
+      console.log("da o trong coordinate")
+      const calling_fasta = headerData['name']
+      const loca = calling_fasta.split(':')[0]
+      const part = calling_fasta.split(':')[1]
+      const mnn = parseInt(part.split('-')[0])
+      const mxx = parseInt(part.split('-')[1])
+
+      console.log("loca:", loca);
+
+      console.log(typeof(twobitfile))
+      console.log(typeof(loca))
+      console.log(typeof(mnn))
+      console.log(typeof(mxx))
+
+      const res = await getFastaData(twobitfile, loca, mnn - 1000, mxx + 1000);
+      full_template.value = res.real_seq
+      mn.value = mnn - 1000
+
+      console.log(mn)
+      console.log(full_template)
+    }
+    else {
+      //TRUONG HOP REQUEST LA GENE_NAME
+      console.log("da o trong nay")
+      console.log(tableData)
+
+      let loca = null;
+      if (resultData.value.length > 0 && resultData.value[0].location) {
+          loca = resultData.value[0].location.split(':')[0];
+      }
+      console.log("loca:", loca);
+      
+      const locationsToCompare = resultData.value.map(item => {
+        const parts = item.location ? item.location.split(':') : []
+        return parseInt(parts[1], 10)
+      }).filter(value => !isNaN(value)); 
+
+      const mnn = Math.min(...locationsToCompare)
+      const mx = Math.max(...locationsToCompare)
+      
+      console.log(mnn, mx)
+
+      console.log(mnn, mx)
+      console.log(typeof(twobitfile))
+      console.log(typeof(loca))
+      console.log(typeof(mnn))
+      console.log(typeof(mx))
+      const res = await getFastaData(twobitfile, loca, mnn - 1000, mx + 1000);
+      full_template.value = res.real_seq
+      mn.value = mnn - 1000
+
+
+      console.log(mn)
+      console.log(full_template)
+  }
+  }
+})
+</script>
