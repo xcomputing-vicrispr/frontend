@@ -2,7 +2,10 @@
   <div>
     {{ status }}
     <!-- Status: Processing/Pending -->
-    <sgRNAFounding v-if="status === 'queued' || status === 'Finding'" 
+    <div v-if="!status">
+      Loading...
+    </div>
+    <sgRNAFounding v-else-if="status === 'queued' || status === 'Finding' || status ==='pending'" 
                    :idnamefile="idnamefile"
                    :status="status"
                    :log="logQuery" />
@@ -22,10 +25,11 @@
     :mn="mn"/>
     
     <!-- Status: Error/Failed -->
-    <sgRNAError v-else
+    <sgRNAError v-else-if="status==='failed'"
                 :status="status"
                 :log="logQuery"
                 :id-namefile="idnamefile" />
+    
   </div>
 </template>
 

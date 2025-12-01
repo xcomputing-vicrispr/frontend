@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import {toast} from "vue3-toastify";
 import {createDataForNonModel, cleanTmp, API_URL} from "./api.ts";
-import { uploadChunk, mergeChunks, checkDuplicateFiles, getUserID, addNewGenomeToDB } from "./api.ts";
+import { uploadChunk, mergeChunks, checkDuplicateFiles, getUserID, addNewGenomeToDB, getAllGenomeForUser } from "./api.ts";
 import { useRouter } from 'vue-router'
 import { useAuthStore } from './globalVar'
 
@@ -11,8 +11,10 @@ const auth = useAuthStore()
 const fastaFile = ref<File | null>(null)
 const annotationFile = ref<File | null>(null)
 
-const tabSessionId = ref<string>("")
+const fastaInputRef = ref<HTMLInputElement | null>(null)
+const annotationInputRef = ref<HTMLInputElement | null>(null)
 
+const tabSessionId = ref<string>("")
 
 const fastaUploaded = ref(false)
 const annoUploaded = ref(false)
@@ -24,6 +26,7 @@ const fastaSize = ref<number | null>(null)
 const annotationSize = ref<number | null>(null)
 const hasSubmitted = ref(false);
 
+const existGenome = ref(null)
 
 const isUnmounted = ref(false);
 const defaultName = ref("3_-#4_-$*(_6");
@@ -32,9 +35,19 @@ const CHUNK_SIZE = 1024 * 1024;
 const fastaProgress = ref(0);
 const annoProgress = ref(0);   
 
+const checkDuplicateName = (namefile: string): 0 | 1 => {
+  for (const x of existGenome.value) { 
+    if (namefile === x) {
+      return 1; 
+    }
+  }
+  return 0; 
+};
+
 const getUniqueFileName = (originalName: string) => {
   return `${tabSessionId.value}_${originalName}`
 }
+
 const totalFastaChunks = computed(() =>
   fastaFile.value ? Math.ceil(fastaFile.value.size / CHUNK_SIZE) : 0
 );
@@ -58,16 +71,26 @@ const handleFastaChange = async (e: Event) => {
     toast.error("ten file phai giong nhau")
     fastaFile.value = null
     fastaSize.value = null
+    fastaProgress.value = 0
+    // Reset input
+    if (fastaInputRef.value) {
+      fastaInputRef.value.value = ''
+    }
     return
   }
 
-  const checkDup = await checkDuplicateFiles(UID.value.id, fastaFile.value.name)
+  const checkDup = checkDuplicateName(fastaFile.value.name.split('.')[0])
   if (checkDup) {
-    toast.error("Data đã tồn tại trên server")
+    toast.error("The genome you uploaded has a name that conflicts with one you already have")
+    if (fastaInputRef.value) {
+      fastaInputRef.value.value = ''
+    }
     fastaFile.value = null
     fastaSize.value = null
+    fastaProgress.value = 0
     return
   }
+
   const xx = await getUserID(auth.token)
   try {
     fastaUploaded.value = false
@@ -81,6 +104,10 @@ const handleFastaChange = async (e: Event) => {
   } catch (err: any) {
     console.error(err)
     toast.error(`Lỗi upload FASTA: ${err?.message || err}`)
+    // Reset input TRƯỚC khi set null
+    if (fastaInputRef.value) {
+      fastaInputRef.value.value = ''
+    }
     fastaFile.value = null
     fastaSize.value = null
     fastaProgress.value = 0
@@ -97,18 +124,27 @@ const handleAnnoChange = async (e: Event) => {
 
   if(fastaFile.value != null && fastaFile.value.name.split('.')[0] !== annotationFile.value.name.split('.')[0]) {
     toast.error("ten file phai giong nhau")
+    // Reset input TRƯỚC khi set null
+    if (annotationInputRef.value) {
+      annotationInputRef.value.value = ''
+    }
     annotationFile.value = null
     annotationSize.value = null
     return
   }
 
-  const checkDup = await checkDuplicateFiles(UID.value.id, annotationFile.value.name) //fasta anno cung ten nen dung chung
-  if (checkDup) {
-    toast.error("Data đã tồn tại trên server")
+  const checkDup = checkDuplicateName(annotationFile.value.name.split('.')[0])
+  if (checkDup) {  
+    toast.error("The genome you uploaded has a name that conflicts with one you already have")
+
+    if (annotationInputRef.value) {
+      annotationInputRef.value.value = ''
+    }
     annotationFile.value = null
-    annotationFile.value = null
+    annotationSize.value = null  
     return
   }
+
   const xx = await getUserID(auth.token)
   try {
     annoUploaded.value = false
@@ -121,7 +157,11 @@ const handleAnnoChange = async (e: Event) => {
     annoUploaded.value = true
   } catch (err: any) {
     console.error(err)
-    toast.error(`Lỗi upload FASTA: ${err?.message || err}`)
+    toast.error(`Lỗi upload Annotation: ${err?.message || err}`)
+    // Reset input TRƯỚC khi set null
+    if (annotationInputRef.value) {
+      annotationInputRef.value.value = ''
+    }
     annotationFile.value = null
     annotationSize.value = null
     annoProgress.value = 0
@@ -131,13 +171,12 @@ const handleAnnoChange = async (e: Event) => {
 
 const SetUpFileCanThiet = async (id: number) => {
   try {
-  await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name);
-  toast.success("tai thanh cong");
-} catch (err: any) {
-  toast.error(`fail: ${err.message}`);
+    await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name);
+    toast.success("tai thanh cong");
+  } catch (err: any) {
+    toast.error(`fail: ${err.message}`);
+  }
 }
-}
-
 
 async function uploadOneFile(id: number, file: File, fileType: "fasta" | "annotation", showTienDo: (n:number)=>void) {
   const fileId = `${crypto.randomUUID()}_${file.name}_${file.size}`;
@@ -155,15 +194,14 @@ async function uploadOneFile(id: number, file: File, fileType: "fasta" | "annota
     let x = await uploadChunk(tabSessionId.value, id, chunk, fileId, file.name, index, total, fileType);
     console.log("chunk", 2222222222);
 
-
     let percent = Math.round(((index + 1) / total) * 100)
     console.log(percent);
     showTienDo(percent);
     console.log(index);
   }
   try {
-        const mergeRes = await mergeChunks(tabSessionId.value, id, fileId, file.name, total, fileType);
-        return mergeRes;
+    const mergeRes = await mergeChunks(tabSessionId.value, id, fileId, file.name, total, fileType);
+    return mergeRes;
   } catch (err: any){
     throw new Error(err.message || "loi");
   }
@@ -178,25 +216,25 @@ const handleUploadProcess = async () => {
   console.log("fastaFile", fastaFile.value);
   hasSubmitted.value = true;
   try {
-  const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], UID.value.id, fastaFile.value.size, "pending", "");
-  SetUpFileCanThiet(UID.value.id);// hàm này có một task được đặt trong await async siêu nặng
-  console.timeEnd("handleUploadProcess");
-  router.push({ name: 'genome_management'})
+    const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], UID.value.id, fastaFile.value.size, "pending", "");
+    SetUpFileCanThiet(UID.value.id);
+    console.timeEnd("handleUploadProcess");
+    router.push({ name: 'genome_management'})
   } catch (error: any) {
-  console.error("Lỗi:", error);
-  router.push({
-    name: 'error',
-    state: {
-      errorStatus: error.response?.status || 500,
-      errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
-    }
-  });
-}
+    console.error("Lỗi:", error);
+    router.push({
+      name: 'error',
+      state: {
+        errorStatus: error.response?.status || 500,
+        errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
+      }
+    });
+  }
 };
-
 
 const fafa = ref("3_-#4_-$*(_6");
 const anno = ref("3_-#4_-$*(_6)");
+
 const cleanTempFiles = () => {
   try {
     const payloads = [
@@ -216,6 +254,12 @@ const cleanTempFiles = () => {
 }
 
 onMounted(async () => {
+  const xx = await getUserID(auth.token)
+  const result = await getAllGenomeForUser(xx.id)
+  existGenome.value = result.map(item => item.gname)
+
+  console.log(existGenome.value)
+
   tabSessionId.value = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
   UID.value = await getUserID(auth.token);
   fafa.value = fastaFile.value?.name || "3_-#4_-$*(_6";
@@ -237,53 +281,63 @@ onUnmounted(() => {
 
 <template>
     <h1>Upload fna fa va gff o day</h1>
- <h1>{{fastaSize}}</h1>
- <h1>{{annotationSize}}</h1>
- <h1>{{fastaFile}}</h1>
-  <div>
-<div style="display: flex; gap: 30px; align-items: flex-start;">
-        <div class="form-group" style="display: flex; flex-direction: column;">
-            <p class="subtext">fna or fa</p>
-            <input type="file" accept=".fna,.fa" @change="handleFastaChange" />
-            <p v-if="fastaSize">Kích thước: {{ (fastaSize/1024/1024/1024).toFixed(2) }} GB</p>
-          <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
-            <div :style="{
-              width: fastaProgress + '%', 
-              height: '100%', 
-              backgroundColor: '#4CAF50',
-              transition: 'width 0.3s ease'
-            }"></div>
-        </div>
-        <small>{{ fastaProgress }}% - {{ totalFastaChunks }} chunks</small>
-        </div>
+    <h1>{{fastaSize}}</h1>
+    <h1>{{annotationSize}}</h1>
+    <h1>{{fastaFile}}</h1>
+    <div>
+        <div style="display: flex; gap: 30px; align-items: flex-start;">
+            <div class="form-group" style="display: flex; flex-direction: column;">
+                <p class="subtext">fna or fa</p>
+                <input 
+                  ref="fastaInputRef"
+                  type="file" 
+                  accept=".fna,.fa" 
+                  @change="handleFastaChange" 
+                />
+                <p v-if="fastaSize">Kích thước: {{ (fastaSize/1024/1024/1024).toFixed(2) }} GB</p>
+                <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
+                    <div :style="{
+                      width: fastaProgress + '%', 
+                      height: '100%', 
+                      backgroundColor: '#4CAF50',
+                      transition: 'width 0.3s ease'
+                    }"></div>
+                </div>
+                <small>{{ fastaProgress }}% - {{ totalFastaChunks }} chunks</small>
+            </div>
 
-        <div class="form-group" style="display: flex; flex-direction: column;">
-            <p class="subtext">gff, gff3 or gtf</p>
-            <input type="file" accept=".gff,.gff3,.gtf" @change="handleAnnoChange" />
-            <p v-if="annotationSize">Kích thước: {{ (annotationSize/1024/1024/1024).toFixed(2) }} GB</p>
-        <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
-          <div :style="{
-            width: annoProgress + '%', 
-            height: '100%', 
-            backgroundColor: '#2196F3',
-            transition: 'width 0.3s ease'
-          }"></div>
+            <div class="form-group" style="display: flex; flex-direction: column;">
+                <p class="subtext">gff, gff3 or gtf</p>
+                <input 
+                  ref="annotationInputRef"
+                  type="file" 
+                  accept=".gff,.gff3,.gtf" 
+                  @change="handleAnnoChange" 
+                />
+                <p v-if="annotationSize">Kích thước: {{ (annotationSize/1024/1024/1024).toFixed(2) }} GB</p>
+                <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
+                    <div :style="{
+                      width: annoProgress + '%', 
+                      height: '100%', 
+                      backgroundColor: '#2196F3',
+                      transition: 'width 0.3s ease'
+                    }"></div>
+                </div>
+                <small>{{ annoProgress }}% - {{ totalAnnoChunks }} chunks</small>
+            </div>
         </div>
-        <small>{{ annoProgress }}% - {{ totalAnnoChunks }} chunks</small>
-        </div>
-</div>
-    <button 
-      type="submit" 
-      @click="handleUploadProcess"
-      :disabled="!canSubmit"
-      :style="{
-        opacity: canSubmit ? 1 : 0.5,
-        cursor: canSubmit ? 'pointer' : 'not-allowed'
-      }"
-    >
+        <button 
+          type="submit" 
+          @click="handleUploadProcess"
+          :disabled="!canSubmit"
+          :style="{
+            opacity: canSubmit ? 1 : 0.5,
+            cursor: canSubmit ? 'pointer' : 'not-allowed'
+          }"
+        >
           Upload
-    </button>
-  </div>
+        </button>
+    </div>
 </template>
 
 <style scoped>
