@@ -236,6 +236,12 @@ const fafa = ref("3_-#4_-$*(_6");
 const anno = ref("3_-#4_-$*(_6)");
 
 const cleanTempFiles = () => {
+
+   if (!UID.value || !UID.value.id) return;
+
+  // nếu chưa có session → thôi
+  if (!tabSessionId.value) return;
+
   try {
     const payloads = [
       { owner_id: UID.value.id, file_type: "fasta", file_name: fafa.value, session_id: tabSessionId.value },

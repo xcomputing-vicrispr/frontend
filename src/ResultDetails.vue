@@ -87,8 +87,12 @@ onMounted(async () => {
   } catch (error) {
     console.error("Error fetching restriction enzyme data:", error);
   }
-  console.log(re)
-  console.log(xx.value.fourth)
+  console.log("---------------------")
+  console.log(re.value)
+  console.log(xx)
+  console.log(bowtie_seq.value)
+  console.log("---------------------")
+  console.log("---------------------")
 
 
   try {
@@ -216,8 +220,8 @@ onUnmounted(() => {
   </tr>
     <tr v-else-if="resultPrimer.length === 0">
       <td :colspan="primerColumns.length">
-        No primer candidates found.  
-       The target sequence does not contain enough flanking regions to design primers.
+        No primer pairs found.
+Please check your primer design parameters and try again. If your target sequence is too close to the sequence boundaries, it might not have enough buffer sequence on either side to select appropriate primers
       </td>
     </tr>
     <tr v-else v-for="(pair, index) in resultPrimer" :key="index">

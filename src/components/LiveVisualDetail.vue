@@ -163,7 +163,6 @@ onMounted(() => {
       fastaURL: fastaUrl,
       indexed: false
     },
-    locus:`${CHROMOSOME_ID}:1-700`,
     tracks: [
       // Track 0: RE Cut Sites - ĐẶT TRƯỚC
       {

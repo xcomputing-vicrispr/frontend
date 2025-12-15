@@ -38,7 +38,7 @@
           <input
             v-model="searchTerm"
             type="text"
-            placeholder="Tìm kiếm genome..."
+            placeholder="Search..."
             class="search-input"
           />
         </div>
@@ -67,11 +67,12 @@
           </thead>
           <tbody>
             <tr v-for="item in filteredData" :key="item.id">
-              <td>{{ item.id }}</td>
+              <td class="name-cell">{{ item.id }}</td>
               <td class="name-cell">{{ item.gname }}</td>
-              <td>{{ item.kbstorage }}</td>
-              <td>{{ item.status }}</td>
+              <td class="name-cell">{{ item.kbstorage }}</td>
+              <td class="name-cell">{{ item.status }}</td>
               <td>
+                <div class="action-buttons">
                 <button 
                   v-if="item.status === 'Success, genome ready' && item.gw_state === 'available' && item.kbstorage < 104857600"
                   class="add-btn" 
@@ -86,13 +87,13 @@
                   disabled>
                     Not Available
                 </button>
-                
+              </div>
               </td>
               <td>
                 <div class="action-buttons">
                   <button 
                     v-if="item.status === 'Cancelled' || item.status === 'Success, genome ready' || item.status === 'Failed'"
-                    class="add-btn remove-btn" 
+                    class="add-btn" 
                     title="Remove Genome" 
                     @click="removeGenomeIQ(item.upload_id, item.gname)">
                     Remove
@@ -396,8 +397,8 @@ const removeGenomeIQ = async (session_id: string, genomeName: string) => {
 }
 
 .cancel-btn {
-  padding: 10px 16px;
-  font-size: 13px;
+  padding: 14px 20px;
+  font-size: 15px;
 }
 
 .remove-btn {
@@ -429,10 +430,10 @@ const removeGenomeIQ = async (session_id: string, genomeName: string) => {
 
 .data-table th {
   padding: 16px;
-  text-align: left;
+  text-align: center;
   color: #FEFAE0;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -459,6 +460,7 @@ const removeGenomeIQ = async (session_id: string, genomeName: string) => {
 .name-cell {
   font-weight: 600;
   color: #2f4f2f;
+  text-align: center
 }
 
 .status-badge {
@@ -489,6 +491,8 @@ const removeGenomeIQ = async (session_id: string, genomeName: string) => {
 .action-buttons {
   display: flex;
   gap: 8px;
+  justify-content: center;
+  align-items: center
 }
 
 .action-btn {
@@ -561,6 +565,8 @@ const removeGenomeIQ = async (session_id: string, genomeName: string) => {
   .data-table th,
   .data-table td {
     padding: 12px 8px;
+    text-align: center;
+    vertical-align: middle
   }
 }
 </style>

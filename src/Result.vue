@@ -9,11 +9,15 @@
                    :idnamefile="idnamefile"
                    :status="status"
                    :log="logQuery" />
-
+    <sgRNA0Res v-else-if="status === 'no_result'"
+                :status="status"
+                :log="logQuery"
+                :id-namefile="idnamefile"
+                :metadata="metadata" />
     <!-- Status: Success/Completed -->
     <sgRNAFounded 
     v-else-if="resultData != null && mn != null && full_template != null && 
-    (status === 'success' || status === 'calculating-index_processing' || status === 'no_result')"
+    (status === 'success' || status === 'calculating-index_processing')"
     :result-data="resultData"
     :status="status"
     :log="logQuery"
@@ -40,9 +44,11 @@ import { getsgRNAListFromFile, getFastaData } from "./api.ts"
 import sgRNAFounding from './components/ResultHandle/sgRNAFounding.vue'
 import sgRNAFounded from './components/ResultHandle/sgRNAFounded.vue'
 import sgRNAError from './components/ResultHandle/sgRNAError.vue'
+import sgRNA0Res from './components/ResultHandle/sgRNA0Res.vue'
 
 const route = useRoute()
 const resultData = ref(null)
+const metadata = ref(null)
 const status = ref('')
 const task_type = ref('')
 const logQuery = ref('')
@@ -63,6 +69,7 @@ onMounted(async () => {
   
   // Lấy header (dòng đầu tiên)
   const headerData = rawData[0]
+  metadata.value = headerData
   status.value = headerData['status']
   task_type.value = headerData['type_task']
   console.log(status.value)
@@ -77,7 +84,7 @@ onMounted(async () => {
   // Nếu status là success/completed, xử lý data
 
   console.log(task_type.value)
-  if (status.value === 'success' || status.value === 'calculating-index_processing' || status.value === 'no_result') {
+  if (status.value === 'success' || status.value === 'calculating-index_processing') {
     resultData.value = rawData.slice(1)
     exo_introData.value = rawData[rawData.length - 1]
       
@@ -138,13 +145,13 @@ onMounted(async () => {
       console.log(typeof(loca))
       console.log(typeof(mnn))
       console.log(typeof(mx))
-      const res = await getFastaData(twobitfile, loca, mnn - 1000, mx + 1000);
+      mn.value = Math.max(1, mnn - 1000)
+      const res = await getFastaData(twobitfile, loca, Math.max(1, mnn - 1000), mx + 1000);
       full_template.value = res.real_seq
-      mn.value = mnn - 1000
 
 
-      console.log(mn)
-      console.log(full_template)
+      console.log(mn.value)
+      console.log(full_template.value)
   }
   }
 })
