@@ -11,7 +11,7 @@
     <div class="menu-section">
       <ul class="menu-list">
         <li class="menu-item">
-          <router-link to="/lookUp" class="menu-link">Submit</router-link>
+          <router-link to="/lookUp" class="menu-link">Design</router-link>
         </li>
       </ul>
     </div>

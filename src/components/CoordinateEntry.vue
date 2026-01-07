@@ -2,13 +2,14 @@
 import {ref, onMounted} from "vue";
 import {getData, getDNAfromCoordinate} from "../api.ts";
 import {selectedSpeciesOption} from "../api.ts";
-import {selectedForOption, indexComputing} from "../api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "./PrimerSettings.vue";
-import { useTaskStore, usePrimerConfigStore } from '../globalVar'
+import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../globalVar'
 import {toast} from "vue3-toastify";
+import { getUserID } from '../api'
 
 
+const UID = ref<number | null>(null)
 const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
 
 const generalSetting = ref(false);
@@ -51,11 +52,21 @@ const list = ref([])
 const router = useRouter()
 const data = ref(null)
 
-
+const auth = useAuthStore()
 onMounted(async () => {
-  let x = await getData();
+  let xx = { id: "0" };
+  if(auth.token != null) {
+    xx = await getUserID(auth.token);
+  }
+  console.log(auth.token)
+  UID.value = xx.id
+  console.log("Type of xx.id:", typeof xx.id); // <--- đây
+  let x = await getData(String(xx.id));
   nmdList.value = x.first;
   uList.value = x.users;
+  console.log(nmdList.value)
+  console.log(uList.value)
+  console.log(2222)
 });
 
 const handleCoordinateSubmit = async () => {
@@ -83,8 +94,10 @@ const handleCoordinateSubmit = async () => {
   console.log("vao dc coordinate roi")
 
 
-    const primerCS = usePrimerConfigStore()
-
+  const primerCS = usePrimerConfigStore()
+  if (UID.value !== "0") {
+    selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
+  }
   try {
   data.value = await getDNAfromCoordinate(coordinate.value ,selectedSpeciesOption.value, sgRNA_len.value,
     targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value, // general settings
@@ -165,15 +178,43 @@ function resetSetting() {
           <label class="input-label">Genome</label>
           <div class="select-wrapper">
             <select v-model="selectedSpeciesOption" class="form-select">
-              <option v-for="item in nmdList" :key="item" :value="item">
-                {{ reformat(item) }}
+
+              <!-- Placeholder -->
+              <option value="" disabled hidden>
+                Choose your genome
               </option>
-              <option value="osativa70">Oryza Sativum 7.0</option>
-              <option value="hg38">Homo Sapien(hg38)</option>
-            </select>
-            <div class="select-icon">+</div>
-          </div>
-        </div>
+
+              <!-- =====================
+                  YOUR GENOME
+                  ===================== -->
+              <optgroup label="Your Genome">
+                <!-- Chưa login -->
+                <option
+                  v-if="UID === '0'"
+                  value=""
+                  disabled
+                >
+                  Log in to upload your customize
+                </option>
+
+                <!-- Đã login -->
+                <option
+                  v-else
+                  v-for="item in nmdList"
+                  :key="item.gname"
+                  :value="item.gname"
+                >
+                  {{ item.gname }}
+                </option>
+              </optgroup>
+
+              <!-- =====================GENERAL GENOME===================== -->
+              <optgroup label="General Genome">
+                <option value="hg38">Homo sapiens (hg38)</option>
+              </optgroup>
+                    </select>
+                  </div>
+                </div>
 
         <div class="input-group">
         <label class="input-label">RNA Scaffold</label>
@@ -205,13 +246,12 @@ function resetSetting() {
           <label class="input-label">PAM</label>
           <div class="select-wrapper">
             <select v-model="pam" class="form-select">
-              <option value="NGG">NGG</option>
-              <option value="NAG">NAG</option>
-              <option value="NGA">NGA</option>
-              <option value="NRG">NRG</option>
-              <option value="NNAGAAW">NNAGAAW</option>
-              <option value="NNNNGMTT">NNNNGMTT</option>
-              <option value="NNGRRT">NNGRRT</option>
+              <option value="NGG">NGG (SpCas9 from Streptococcus pyogenes)</option>
+              <option value="NNAGAAW">NNAGAAW (StCas9 from Streptococcus thermophilus)</option>
+              <option value="NNNNGMTT">NNNNGMTT (NmCas9 from Neisseria meningitidis)</option>
+              <option value="NNGRRT">NNGRRT (SaCas9 from Staphylococcus aureus)</option>
+              <option value="TTTV">TTTV (AsCpf1 from Acidaminococcus or LbCpf1 from Lachnospiraceae)</option>
+              <option value="TTN">TTN (FnCpf1 from Francisella)</option>
               <option value="custom">Use custom PAM</option>
             </select>
           </div>
@@ -230,65 +270,6 @@ function resetSetting() {
       <!-- Settings Content -->
       <div class="settings-content">
         <div v-if="advanceSearch" class="settings-panel">
-          <div class="setting-group">
-            <h3 class="setting-title">Target region</h3>
-            <div class="radio-group">
-              <label class="radio-label">
-                <input type="radio" value="CDS" v-model="targetRegion" class="radio-input" />
-                <span class="radio-text">Coding region</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="exon" v-model="targetRegion" class="radio-input" />
-                <span class="radio-text">All exons (inc. UTRs)</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="5utr" v-model="targetRegion" class="radio-input" />
-                <span class="radio-text">5' UTR</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="3utr" v-model="targetRegion" class="radio-input" />
-                <span class="radio-text">3' UTR</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="promoter" v-model="targetRegion" class="radio-input" />
-                <span class="radio-text">Promoter</span>
-              </label>
-            </div>
-            
-            <div v-if="targetRegion === 'promoter'" class="promoter-inputs">
-              <input type="number" v-model="promoterLeft" class="number-input" placeholder="Left"/>
-              <input type="number" v-model="promoterRight" class="number-input" placeholder="Right"/>
-            </div>
-          </div>
-
-          <div class="setting-group">
-            <h3 class="setting-title">Restrict targeting</h3>
-            <div class="radio-group">
-              <label class="radio-label">
-                <input type="radio" value="yes" v-model="generalFlank" class="radio-input" />
-                <span class="radio-text">Include Flanking regions</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="no" v-model="generalFlank" class="radio-input" />
-                <span class="radio-text">No include Flanking regions</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="setting-group">
-            <h3 class="setting-title">Isoform consensus</h3>
-            <div class="radio-group">
-              <label class="radio-label">
-                <input type="radio" value="yes" v-model="isoformUnion" class="radio-input" />
-                <span class="radio-text">Intersection</span>
-              </label>
-              <label class="radio-label">
-                <input type="radio" value="no" v-model="isoformUnion" class="radio-input" />
-                <span class="radio-text">Union</span>
-              </label>
-            </div>
-          </div>
-
           <div class="setting-group">
             <h3 class="setting-title">DNA BE</h3>
             <div class="gc-content">
@@ -339,7 +320,7 @@ function resetSetting() {
         @click="resetSetting()" 
         class="nav-btn reset-btn"
       >
-        Reset Settings
+        Reset Primer Settings
       </button>
 
       <!-- Action Buttons -->

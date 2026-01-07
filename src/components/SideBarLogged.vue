@@ -7,11 +7,14 @@
       </router-link>
     </div>
 
-    <!-- Menu chính -->
+    <div class="user-greeting">
+      <p class="greeting-text">Hello, {{ userName }}</p>
+    </div>
+
     <div class="menu-section">
       <ul class="menu-list">
         <li class="menu-item">
-          <router-link to="/lookUp" class="menu-link">Submit</router-link>
+          <router-link to="/lookUp" class="menu-link"> Design</router-link>
         </li>
         <li class="menu-item">
           <router-link to="/upload_non_model" class="menu-link">Upload custom genome</router-link>
@@ -30,18 +33,31 @@
 </template>
 
 <script setup lang="ts">
-
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../globalVar'
+import { getUserID } from '../api'
+import { ref, onMounted } from "vue"
 
+const userName = ref<string>('unknown')
 const auth = useAuthStore()
 const router = useRouter()
+
+onMounted(async () => {
+  try {
+    if(auth.token != null) {
+      const user = await getUserID(auth.token)
+      userName.value = user.name || 'unknown'
+    }
+  } catch (error) {
+    console.error('Error fetching user:', error)
+    userName.value = 'unknown'
+  }
+})
 
 const signout = async () => {
   auth.logout()
   router.push('/') 
-};
-
+}
 </script>
 
 <style scoped>
@@ -84,10 +100,21 @@ const signout = async () => {
   text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
 }
 
+/* User greeting */
+.user-greeting {
+  width: 100%;
+  text-align: center;
+}
+
+.greeting-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #DDA15E;
+}
+
 /* Menu section */
 .menu-section {
   flex: 1;
-  padding: 24px 0;
   width: 100%;
 }
 
@@ -135,7 +162,6 @@ const signout = async () => {
   padding: 18px;
   border-top: 2px solid #FEFAE0;
   width: 100%;
-  margin-bottom: 20px; /* Thêm khoảng cách với cạnh dưới */
 }
 
 .auth-btn {

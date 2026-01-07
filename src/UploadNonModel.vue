@@ -239,7 +239,6 @@ const cleanTempFiles = () => {
 
    if (!UID.value || !UID.value.id) return;
 
-  // nếu chưa có session → thôi
   if (!tabSessionId.value) return;
 
   try {
@@ -286,65 +285,201 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <h1>Upload fna fa va gff o day</h1>
-    <h1>{{fastaSize}}</h1>
-    <h1>{{annotationSize}}</h1>
-    <h1>{{fastaFile}}</h1>
-    <div>
-        <div style="display: flex; gap: 30px; align-items: flex-start;">
-            <div class="form-group" style="display: flex; flex-direction: column;">
-                <p class="subtext">fna or fa</p>
-                <input 
-                  ref="fastaInputRef"
-                  type="file" 
-                  accept=".fna,.fa" 
-                  @change="handleFastaChange" 
-                />
-                <p v-if="fastaSize">Kích thước: {{ (fastaSize/1024/1024/1024).toFixed(2) }} GB</p>
-                <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
-                    <div :style="{
-                      width: fastaProgress + '%', 
-                      height: '100%', 
-                      backgroundColor: '#4CAF50',
-                      transition: 'width 0.3s ease'
-                    }"></div>
-                </div>
-                <small>{{ fastaProgress }}% - {{ totalFastaChunks }} chunks</small>
-            </div>
+  <div class="upload-container">
+    <div class="upload-box">
+      <h1 class="upload-title">Upload Custom Genome</h1>
 
-            <div class="form-group" style="display: flex; flex-direction: column;">
-                <p class="subtext">gff, gff3 or gtf</p>
-                <input 
-                  ref="annotationInputRef"
-                  type="file" 
-                  accept=".gff,.gff3,.gtf" 
-                  @change="handleAnnoChange" 
-                />
-                <p v-if="annotationSize">Kích thước: {{ (annotationSize/1024/1024/1024).toFixed(2) }} GB</p>
-                <div style="height: 10px; background:#eee; border-radius:6px; overflow:hidden; width: 320px;">
-                    <div :style="{
-                      width: annoProgress + '%', 
-                      height: '100%', 
-                      backgroundColor: '#2196F3',
-                      transition: 'width 0.3s ease'
-                    }"></div>
-                </div>
-                <small>{{ annoProgress }}% - {{ totalAnnoChunks }} chunks</small>
-            </div>
+      <div class="upload-group">
+        <div class="upload-item">
+          <label class="upload-label">Sequence File (.fna or .fa)</label>
+          <input 
+            ref="fastaInputRef"
+            type="file" 
+            accept=".fna,.fa" 
+            @change="handleFastaChange"
+            class="file-input"
+          />
+          <div v-if="fastaSize" class="file-info">
+            <div>{{ fastaFile?.name }}</div>
+            <div class="file-size">{{ (fastaSize/1024/1024/1024).toFixed(2) }} GB</div>
+          </div>
+          <div v-if="fastaFile" class="progress-bar">
+            <div class="progress-fill" :style="{ width: fastaProgress + '%' }"></div>
+          </div>
+          <div v-if="fastaFile" class="progress-text">{{ fastaProgress }}% ({{ totalFastaChunks }} chunks)</div>
         </div>
-        <button 
-          type="submit" 
-          @click="handleUploadProcess"
-          :disabled="!canSubmit"
-          :style="{
-            opacity: canSubmit ? 1 : 0.5,
-            cursor: canSubmit ? 'pointer' : 'not-allowed'
-          }"
-        >
-          Upload
-        </button>
+
+        <div class="upload-item">
+          <label class="upload-label">Annotation File (.gff, .gff3 or .gtf)</label>
+          <input 
+            ref="annotationInputRef"
+            type="file" 
+            accept=".gff,.gff3,.gtf" 
+            @change="handleAnnoChange"
+            class="file-input"
+          />
+          <div v-if="annotationSize" class="file-info">
+            <div>{{ annotationFile?.name }}</div>
+            <div class="file-size">{{ (annotationSize/1024/1024/1024).toFixed(2) }} GB</div>
+          </div>
+          <div v-if="annotationFile" class="progress-bar anno">
+            <div class="progress-fill anno" :style="{ width: annoProgress + '%' }"></div>
+          </div>
+          <div v-if="annotationFile" class="progress-text">{{ annoProgress }}% ({{ totalAnnoChunks }} chunks)</div>
+        </div>
+      </div>
+
+      <button 
+        @click="handleUploadProcess"
+        :disabled="!canSubmit"
+        class="submit-btn"
+      >
+        Upload Genome
+      </button>
     </div>
+  </div>
 </template>
 
 <style scoped>
+.upload-container {
+  background-color: #f5f5f5;
+  min-height: 85vh;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-box {
+  background: white;
+  border-radius: 12px;
+  padding: 40px;
+  max-width: 600px;
+  width: 100%;
+  box-shadow: 0 4px 16px rgba(40, 54, 24, 0.1);
+  border: 2px solid #606C38;
+}
+
+.upload-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #283618;
+  margin: 0 0 32px 0;
+  text-align: center;
+}
+
+.upload-group {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.upload-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #283618;
+}
+
+.file-input {
+  padding: 10px 12px;
+  border: 2px solid #606C38;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.file-input:focus {
+  outline: none;
+  border-color: #DDA15E;
+  box-shadow: 0 0 0 3px rgba(221, 161, 94, 0.1);
+}
+
+.file-info {
+  font-size: 12px;
+  color: #666;
+  padding: 8px;
+  background-color: #f9f9f9;
+  border-radius: 4px;
+  border-left: 3px solid #DDA15E;
+}
+
+.file-size {
+  font-size: 11px;
+  color: #999;
+  margin-top: 2px;
+}
+
+.progress-bar {
+  height: 6px;
+  background-color: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-bar.anno {
+  background-color: #e0f2fe;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #DDA15E;
+  transition: width 0.3s ease;
+}
+
+.progress-fill.anno {
+  background-color: #2563eb;
+}
+
+.progress-text {
+  font-size: 11px;
+  color: #999;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 12px 24px;
+  background-color: #DDA15E;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.submit-btn:hover:not(:disabled) {
+  background-color: #cc8844;
+  box-shadow: 0 4px 12px rgba(221, 161, 94, 0.3);
+  transform: translateY(-1px);
+}
+
+.submit-btn:active:not(:disabled) {
+  background-color: #bb7733;
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .upload-box {
+    padding: 24px;
+  }
+
+  .upload-title {
+    font-size: 20px;
+  }
+}
 </style>

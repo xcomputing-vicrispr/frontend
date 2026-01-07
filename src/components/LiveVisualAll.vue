@@ -83,7 +83,6 @@ onMounted(() => {
       fastaURL: fastaUrl,
       indexed: false
     },
-    locus: `${CHROMOSOME_ID}:1-1000`,
     tracks: [
       {
         name: "sgRNA Targets",
@@ -106,19 +105,52 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="plot-area">
-    <h4>Offset: {{ props.mn - 1 }}</h4>
-    <div class="igv-container">
-      <div ref="igvDiv" style="width: 100%; height: 400px; border: 1px solid #ccc; box-sizing: border-box;"></div>
-    </div>
+<div class="plot-area">
+  <div class="igv-meta">
+    <span class="igv-label">Reference offset:</span>
+    <span class="igv-value">{{ props.mn - 1 }}</span>
   </div>
+
+  <div ref="igvDiv" class="igv-frame"></div>
+</div>
+
 </template>
 
 <style>
 .igv-container {
-  padding: 20px;
 }
 h3 {
   color: #333;
 }
+.plot-area {
+  margin-top: 50px;
+}
+
+/* IGV metadata bar */
+.igv-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #4b5563;
+  margin-bottom: 4px;
+  padding-left: 2px;
+}
+
+.igv-label {
+  font-weight: 500;
+}
+
+.igv-value {
+  font-family: monospace;
+  color: #111827;
+}
+
+.igv-frame {
+  width: 100%;
+  height: 400px;
+  border: 1px solid #d1d5db;
+  box-sizing: border-box;
+}
+
 </style>

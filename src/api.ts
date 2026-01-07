@@ -9,13 +9,15 @@ export const selectedOption = ref<string>("None");
 export const selectedSpecies = ref<string>("None");
 export const selectedTraits = ref<string>("None");
 
-export const selectedSpeciesOption = ref<string>("r570");
+export const selectedSpeciesOption = ref<string>("");
 export const selectedForOption = ref('CRISPRko');
 
 
 
-export const getData = async () => {
-  const response = await axios.get(`${API_URL}/test`);
+export const getData = async (user_id: string) => {
+  const response = await axios.post(`${API_URL}/getData`, {
+    user_id: user_id
+  });
   return response.data;
 };
 
@@ -83,6 +85,14 @@ export const getREData = async (name: string, idRow: string) => {
 
 export const getScoreDetails = async (name: string, idRow: string) => {
   const response = await axios.post(`${API_URL}/api/getScoreDetails`, {
+    idfile: name,
+    idRow: idRow
+  });
+  return response.data;
+};
+
+export const getMMEJDetails = async (name: string, idRow: string) => {
+  const response = await axios.post(`${API_URL}/api/getMMEJDetails`, {
     idfile: name,
     idRow: idRow
   });
@@ -469,4 +479,6 @@ export const runFaissPipeline = async (owner_id: number, genome_name: string, pa
     });
   return response.data;
 }
+
+
 

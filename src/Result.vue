@@ -1,9 +1,8 @@
 <template>
   <div>
-    {{ status }}
-    <!-- Status: Processing/Pending -->
     <div v-if="!status">
       Loading...
+      Please reload your page to get your job!
     </div>
     <sgRNAFounding v-else-if="status === 'queued' || status === 'Finding' || status ==='pending'" 
                    :idnamefile="idnamefile"

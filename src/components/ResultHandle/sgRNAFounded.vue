@@ -1,89 +1,41 @@
 <template>
   <div>
-    <div class="p-6 bg-white shadow-md rounded-xl overflow-x-auto">
-      <div class="flex justify-between items-center mb-4">
-        <label for="download" class="font-semibold text-gray-700">Download results:</label>
-        <select
-          id="download"
-          v-model="downloadOption"
-          class="border border-gray-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none text-white bg-black"
-        >
-          <option v-if="downloadOption === ''" :value="''" disabled selected>Choose type file</option>
-          <option value="csv">CSV</option>
-          <option value="json">JSON</option>
-        </select>
+    <!-- Process Info -->
+    <div class="process-info-box">
+      <div class="info-item">
+        <span class="info-label">Task ID: </span>
+        <span class="info-value mono">{{ idNamefile || 'N/A' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Status: </span>
+        <span class="info-value">{{ status || 'N/A' }}</span>
       </div>
     </div>
 
-    <button 
-      @click="showModal = true" 
-      class="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-    >
-      Send to mail
-    </button>
-
-    <!-- Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
-        <h2 class="text-xl font-bold mb-4">Enter emails</h2>
-
-        <div class="mb-4">
-          <div v-for="(_email, index) in emails" :key="index" class="mb-3">
-            <input
-              v-model="emails[index]"
-              type="email"
-              placeholder="example@example.com"
-              class="w-full p-2 border border-gray-300 rounded"
-            />
-            <button
-              v-if="emails.length > 1"
-              @click="removeEmail(index)"
-              class="mt-1 text-red-500 text-sm hover:text-red-700"
-            >
-              Remove
-            </button>
-          </div>
-
-          <button 
-            @click="addEmail" 
-            class="text-blue-500 text-sm hover:text-blue-700"
-          >
-            + Add another email
-          </button>
-        </div>
-
-        <div class="flex justify-end gap-2">
-          <button
-            @click="showModal = false"
-            class="px-4 py-2 border border-gray-300 rounded hover:bg-gray-100"
-          >
-            Cancel
-          </button>
-          <button
-            @click="submitEmails"
-            class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-          >
-            Submit
-          </button>
-        </div>
+    <!-- Status Notice -->
+    <div v-if="status === 'calculating-index_processing'" class="status-notice amber">
+      <div class="notice-content">
+        <p class="notice-title">
+          sgRNA candidates found! Calculating scores...
+        </p>
+        <p class="notice-text">
+          Some metrics are ready for viewing (*) and some metrics are not (**). Click "View" to check individual candidates. All scores will be complete when status changes to "success".
+        </p>
+        <p class="notice-text">
+          <span class="notice-bold">(*)</span> Primer Design, Lindel Prediction, Restriction Sites, CFD Score, Secondary Structure
+        </p>
+        <p class="notice-text">
+          <span class="notice-bold">(**)</span> Efficiency Score, Off-target Analysis
+        </p>
       </div>
     </div>
-        <!-- Progress Info -->
-    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-sm font-semibold text-gray-700">Task ID: </span>
-        <span class="text-sm text-blue-600 font-mono">{{ idNamefile || 'N/A' }}</span>
-      </div>
-      
-      <div class="flex items-center justify-between">
-        <span class="text-sm font-semibold text-gray-700">Status: </span>
-        <span class="text-sm text-green-600 font-semibold">{{ status || 'N/A' }}</span>
-      </div>
 
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold text-gray-700">Processing Log: </span>
-          <span class="text-sm text-green-600 font-semibold">{{ log || 'N/A' }}</span>
-        </div>
+    <div v-else-if="status === 'success'" class="status-notice green">
+      <div class="notice-content">
+        <p class="notice-title">
+          Complete sgRNA scores are ready.
+        </p>
+      </div>
     </div>
 
     <LiveVisualAll 
@@ -94,66 +46,106 @@
     :fullTemplate="fullTemplate"
     :mn="mn"
     />
-     <!-- Status Notice -->
-    <div v-if="status === 'calculating-index_processing'" class="mx-6 mb-4 bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-lg">
-      <div class="flex items-start">
-        <div class="flex-1">
-          <p class="text-sm font-medium text-amber-800">
-            sgRNA candidates found! Calculating scores...
-          </p>
-          <p class="text-xs text-amber-700 mt-1">
-            Some metrics are ready for viewing (*) and some metrics are not (**). Click "Xem" to check individual candidates. All scores will be complete when status changes to "success".
-          </p>
-          <p class="text-xs text-amber-700 mt-2">
-            <span class="font-medium">(*)</span> Primer Design, Lindel Prediction, Restriction Sites, CFD Score, Secondary Structure
-          </p>
-          <p class="text-xs text-amber-700 mt-1">
-            <span class="font-medium">(**)</span> Efficiency Score, Off-target Analysis
-          </p>
-        </div>
+
+
+        <!-- Control Buttons -->
+    <div class="control-buttons-panel">
+      <div class="download-group">
+        <label for="download" class="group-label">Download:</label>
+        <select
+          id="download"
+          v-model="downloadOption"
+          class="select-input"
+        >
+          <option value="" disabled selected>Choose type</option>
+          <option value="csv">CSV</option>
+        </select>
       </div>
+
+      <button 
+        @click="showModal = true" 
+        class="btn-send-mail"
+      >
+        Send to Mail
+      </button>
+      <!-- Modal -->
+<div v-if="showModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 class="modal-title">Send Results to Email</h2>
+    
+    <div class="email-list">
+      <div v-for="(email, index) in emails" :key="index" class="email-item">
+        <input 
+          v-model="emails[index]"
+          type="email"
+          placeholder="Enter email address"
+          class="email-input"
+        />
+        <button 
+          v-if="emails.length > 1"
+          @click="removeEmail(index)"
+          class="btn-remove"
+        >
+          Remove
+        </button>
+      </div>
+      
+      <button @click="addEmail" class="btn-add-email">
+        + Add Another Email
+      </button>
     </div>
 
-    <div v-else-if="status === 'success'" class="mx-6 mb-4 bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg">
-      <div class="flex items-start">
-        <div class="flex-1">
-          <p class="text-sm font-medium text-green-800">
-            All sgRNA scores calculated successfully!
-          </p>
-          <p class="text-xs text-green-700 mt-1">
-            Complete results are ready.
-          </p>
-        </div>
-      </div>
+    <div class="modal-actions">
+      <button 
+        @click="showModal = false"
+        class="btn-cancel"
+      >
+        Cancel
+      </button>
+      <button 
+        @click="submitEmails"
+        class="btn-submit"
+      >
+        Send
+      </button>
     </div>
-    <div class="overflow-x-auto p-6">
-      <table class="min-w-full table-auto border-collapse border border-gray-300 text-sm">
-        <thead class="bg-gray-100">
+  </div>
+</div>
+    </div>
+<div class="table-container">
+      <table class="results-table">
+        <thead class="table-header">
           <tr>
-            <th class="border px-4 py-2">STT</th>
-            <th class="border px-4 py-2">Target Sequence</th>
-            <th class="border px-4 py-2">Location</th>
-            <th class="border px-4 py-2">Strand</th>
-            <th class="border px-4 py-2">GC Content (%)</th>
-            <th class="border px-4 py-2">Self-complementary</th>
-            <th class="border px-4 py-2">Chi tiết</th>
+            <th>STT</th>
+            <th>Target Sequence</th>
+            <th>Location</th>
+            <th>Strand</th>
+            <th>GC Content (%)</th>
+            <th>Self-complementary</th>
+            <th>Mismatch (0-1-2-3)</th>
+            <th>Chi tiết</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(item, index) in resultData" :key="index" class="hover:bg-blue-50">
-            <td class="border px-4 py-2">{{ index + 1 }}</td>
-            <td class="border px-4 py-2 font-mono text-blue-800">{{ item.sequence }}</td>
-            <td class="border px-4 py-2">{{ item.location }}</td>
-            <td class="border px-4 py-2">{{ item.strand }}</td>
-            <td class="border px-4 py-2">{{ (item['GC Content'] || 0).toFixed(2) }}%</td>
-            <td class="border px-4 py-2">{{ item['Self-complementary'] }}</td>
-            <td class="border px-4 py-2">
-              <button
-                @click="goToDetails(index)"
-                class="bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600"
-              >
-                Xem
-              </button>
+          <tr v-for="(item, index) in sortedResultData" :key="index" class="table-row">
+            <td>{{ index + 1 }}</td>
+            <td class="sequence-cell">{{ item.sequence }}</td>
+            <td>{{ item.location }}</td>
+            <td>{{ item.strand }}</td>
+            <td>{{ (item['GC Content'] || 0).toFixed(2) }}%</td>
+            <td>{{ item['Self-complementary'] }}</td>
+            
+            <td class="text-center font-mono">
+              <template v-if="item.mm0 === -1 || item.mm0 === undefined">
+                <span class="text-gray-400 italic">Computing...</span>
+              </template>
+              <template v-else>
+                {{ item.mm0 }}-{{ item.mm1 }}-{{ item.mm2 }}-{{ item.mm3 || 0 }}
+              </template>
+            </td>
+
+            <td class="action-cell">
+              <button @click="goToDetails(index)" class="btn-detail">View</button>
             </td>
           </tr>
         </tbody>
@@ -163,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { submitSendMail } from "../../api.ts"
 import { toast } from 'vue3-toastify'
@@ -193,6 +185,20 @@ const goToDetails = (idRow: number) => {
     params: { id: props.idNamefile, itemId: idRow } 
   })
 }
+
+const sortedResultData = computed(() => {
+  const data = [...props.resultData]
+
+  return data.sort((a, b) => {
+    if (a.mm0 !== b.mm0) return a.mm0 - b.mm0;
+    
+    if (a.mm1 !== b.mm1) return a.mm1 - b.mm1;
+
+    if (a.mm2 !== b.mm2) return a.mm2 - b.mm2;
+    
+    return a.mm3 - b.mm3;
+  });
+})
 
 const addEmail = () => {
   emails.value.push('')
@@ -248,8 +254,386 @@ watch(downloadOption, (newVal) => {
 </script>
 
 <style scoped>
-select:focus {
+/* Status Notices */
+.status-notice {
+  margin: 1.5rem;
+  padding: 1rem;
+  border-left: 4px solid;
+}
+
+.status-notice.amber {
+  background-color: #fef3c7;
+  border-left-color: #f59e0b;
+}
+
+.status-notice.green {
+  background-color: #dcfce7;
+  border-left-color: #22c55e;
+}
+
+.notice-content {
+  margin: 0;
+}
+
+.notice-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.notice-text {
+  font-size: 12px;
+  color: #374151;
+  margin: 6px 0 0 0;
+  line-height: 1.4;
+}
+
+.notice-bold {
+  font-weight: 600;
+}
+
+/* Process Info Box */
+.process-info-box {
+  margin: 1.5rem;
+  padding: 1rem 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Control Buttons Panel */
+.control-buttons-panel {
+  margin: 1rem 1.5rem 1.5rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.info-item {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 14px;
+}
+
+.info-label {
+  font-weight: 600;
+  color: #6b7280;
+  min-width: 120px;
+}
+
+.info-value {
+  color: #1f2937;
+}
+
+.info-value.mono {
+  font-family: 'Courier New', monospace;
+  color: #2563eb;
+  word-break: break-all;
+  max-width: 300px;
+}
+
+.control-buttons {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.download-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.group-label {
+  font-weight: 600;
+  color: #374151;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.select-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #ffffff;
+  color: #1f2937;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.select-input:focus {
   outline: none;
   border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.btn-send-mail {
+  padding: 0.5rem 1rem;
+  background-color: #dda15e;
+  color: #000000;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+}
+
+.btn-send-mail:hover {
+  background-color: #cc8844;
+}
+
+.btn-send-mail:active {
+  background-color: #bb7733;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-content {
+  background: #ffffff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  max-width: 500px;
+  width: 90%;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 1.5rem 0;
+}
+
+.email-list {
+  margin-bottom: 1.5rem;
+}
+
+.email-item {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.email-input {
+  width: 100%;
+  padding: 0.625rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.email-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.btn-remove {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.btn-remove:hover {
+  color: #dc2626;
+}
+
+.btn-add-email {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s;
+}
+
+.btn-add-email:hover {
+  color: #2563eb;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.btn-cancel {
+  padding: 0.625rem 1rem;
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-cancel:hover {
+  background-color: #e5e7eb;
+}
+
+.btn-submit {
+  padding: 0.625rem 1rem;
+  background-color: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-submit:hover {
+  background-color: #2563eb;
+}
+
+/* Table Styles */
+.table-container {
+  overflow-x: auto;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  margin: 1.5rem;
+}
+
+.results-table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table-header {
+  position: sticky;
+  top: 0;
+  background-color: #f3f4f6;
+  z-index: 10;
+}
+
+.table-header th {
+  border: 1px solid #d1d5db;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+}
+
+.table-row {
+  border-bottom: 1px solid #e5e7eb;
+  transition: background-color 0.2s;
+}
+
+.table-row:hover {
+  background-color: #f0f9ff;
+}
+
+.results-table td {
+  border: 1px solid #d1d5db;
+  padding: 12px 16px;
+  color: #1f2937;
+}
+
+.sequence-cell {
+  font-family: 'Courier New', monospace;
+  color: #1e40af;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.font-mono {
+  font-family: 'Courier New', monospace;
+}
+
+.computing-text {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.action-cell {
+  text-align: center;
+}
+
+.btn-detail {
+  background-color: #dda15e;
+  color: #000000;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.2s;
+}
+
+.btn-detail:hover {
+  background-color: #cc8844;
+}
+
+.btn-detail:active {
+  background-color: #bb7733;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .control-buttons-panel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .download-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .select-input {
+    width: 100%;
+  }
+
+  .btn-send-mail {
+    width: 100%;
+    text-align: center;
+  }
+
+  .process-info-box {
+    margin: 1.5rem;
+  }
 }
 </style>

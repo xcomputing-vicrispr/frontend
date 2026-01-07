@@ -47,7 +47,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14"></path>
             </svg>
-            Add them genome
+            Add more genome
             </button>
         </router-link>
       </div>
@@ -60,7 +60,7 @@
               <th>ID</th>
               <th>Name</th>
               <th>Size</th>
-              <th>Trạng thái</th>
+              <th>Status</th>
               <th>Genome-wide</th>
               <th>More</th>
             </tr>
@@ -119,7 +119,7 @@
         />
 
         <div v-if="filteredData.length === 0" class="empty-state">
-          Không tìm thấy dữ liệu
+          No genome found.
         </div>
       </div>
     </div>

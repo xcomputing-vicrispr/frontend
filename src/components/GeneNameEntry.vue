@@ -2,16 +2,19 @@
 import {ref, onMounted, computed} from "vue";
 import {getData, getDNAfromGeneName, getSeq} from "../api.ts";
 import {selectedSpeciesOption} from "../api.ts";
-import {selectedForOption, indexComputing} from "../api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "./PrimerSettings.vue";
-import { useTaskStore, usePrimerConfigStore } from '../globalVar';
+import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../globalVar';
 import {toast} from "vue3-toastify";
+import { getUserID } from '../api'
+
 
 const generalSetting = ref(false);
 const enzimSetting = ref(false);
 const primerSetting = ref(false);
 const advanceSearch = ref(false);
+const auth = useAuthStore()
+
 
 //general setting
 const sgRNA_len = ref(20)
@@ -47,18 +50,39 @@ const taskStore = useTaskStore()
 
 const router = useRouter()
 const data = ref(null)
+const UID = ref<number | null>(null)
+
 
 
 onMounted(async () => {
-  let x = await getData();
+  let xx = { id: "0" };
+  if(auth.token != null) {
+    xx = await getUserID(auth.token);
+  }
+  console.log(auth.token)
+  UID.value = xx.id
+  console.log("Type of xx.id:", typeof xx.id); // <--- đây
+  let x = await getData(String(xx.id));
   nmdList.value = x.first;
   uList.value = x.users;
   console.log(nmdList.value)
   console.log(uList.value)
+  console.log(2222)
 });
 
 
 const handleGeneNameEntrySubmit = async () => {
+
+  if (!dnaSeq.value) {
+    toast.error("Please type your gene ID");
+    return;
+  }
+
+  if (!selectedSpeciesOption.value) {
+    toast.error("Please choose your genome");
+    return;
+  }
+
   if (pam.value === "custom") {
     console.log(363636)
     console.log("pam", pam.value)
@@ -90,7 +114,9 @@ const handleGeneNameEntrySubmit = async () => {
 
 
   const primerCS = usePrimerConfigStore()
-
+  if (UID.value !== "0") {
+    selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
+  }
   try {
     data.value = await getDNAfromGeneName(sgRNA_len.value, dnaSeq.value ,selectedSpeciesOption.value,
       targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value,
@@ -149,7 +175,7 @@ function resetSetting() {
 <template>
   <div class="form-container">
     <div class="form-header">
-      <h1 class="form-title">Gene Name</h1>
+      <h1 class="form-title">Gene ID</h1>
     </div>
 
     <form @submit.prevent="handleGeneNameEntrySubmit" class="main-form">
@@ -161,9 +187,9 @@ function resetSetting() {
           <input
             v-model="dnaSeq"
             class="main-input"
-            placeholder="Gene ID or Name"
+            placeholder="Gene ID in your annotation file"
           >
-          <p class="input-hint">Gene name entry here</p>
+          <p class="input-hint">Gene ID entry here</p>
         </div>
 
         <!-- Species Selection -->
@@ -171,16 +197,43 @@ function resetSetting() {
           <label class="input-label">Genome</label>
           <div class="select-wrapper">
             <select v-model="selectedSpeciesOption" class="form-select">
-              <option v-for="item in nmdList" :key="item" :value="item">
-                {{ reformat(item) }}
+
+              <!-- Placeholder -->
+              <option value="" disabled hidden>
+                Choose your genome
               </option>
-              <option value="r570">Sugarcane R570 (Saccharum officinarum x spontaneum)</option>
-              <option value="osativa70">Oryza Sativum 7.0</option>
-              <option value="hg38">Homo Sapien(hg38)</option>
-            </select>
-            <div class="select-icon">+</div>
-          </div>
-        </div>
+
+              <!-- =====================
+                  YOUR GENOME
+                  ===================== -->
+              <optgroup label="Your Genome">
+                <!-- Chưa login -->
+                <option
+                  v-if="UID === '0'"
+                  value=""
+                  disabled
+                >
+                  Log in to upload your customize
+                </option>
+
+                <!-- Đã login -->
+                <option
+                  v-else
+                  v-for="item in nmdList"
+                  :key="item.gname"
+                  :value="item.gname"
+                >
+                  {{ item.gname }}
+                </option>
+              </optgroup>
+
+              <!-- =====================GENERAL GENOME===================== -->
+              <optgroup label="General Genome">
+                <option value="hg38">Homo sapiens (hg38)</option>
+              </optgroup>
+                    </select>
+                  </div>
+                </div>
 
           <div class="input-group">
           <label class="input-label">RNA Scaffold</label>
@@ -212,13 +265,12 @@ function resetSetting() {
           <label class="input-label">PAM</label>
           <div class="select-wrapper">
             <select v-model="pam" class="form-select">
-              <option value="NGG">NGG</option>
-              <option value="NAG">NAG</option>
-              <option value="NGA">NGA</option>
-              <option value="NRG">NRG</option>
-              <option value="NNAGAAW">NNAGAAW</option>
-              <option value="NNNNGMTT">NNNNGMTT</option>
-              <option value="NNGRRT">NNGRRT</option>
+              <option value="NGG">NGG (SpCas9 from Streptococcus pyogenes)</option>
+              <option value="NNAGAAW">NNAGAAW (StCas9 from Streptococcus thermophilus)</option>
+              <option value="NNNNGMTT">NNNNGMTT (NmCas9 from Neisseria meningitidis)</option>
+              <option value="NNGRRT">NNGRRT (SaCas9 from Staphylococcus aureus)</option>
+              <option value="TTTV">TTTV (AsCpf1 from Acidaminococcus or LbCpf1 from Lachnospiraceae)</option>
+              <option value="TTN">TTN (FnCpf1 from Francisella)</option>
               <option value="custom">Use custom PAM</option>
             </select>
           </div>
@@ -346,7 +398,7 @@ function resetSetting() {
         @click="resetSetting()" 
         class="nav-btn reset-btn"
       >
-        Reset Settings
+        Reset Primer Settings
       </button>
 
       <!-- Action Buttons -->
