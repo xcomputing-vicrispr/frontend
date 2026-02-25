@@ -2,7 +2,11 @@
   <div>
     <!-- Score Card với Dropdown -->
     <div class="score-card">
-      <span class="score-label">Micro-homology (Bae et al. 2014):</span>
+      <div>
+        <span class="score-label">Out-of-frame </span>
+        <a href="https://www.nature.com/articles/nmeth.3015" class="score-label" target="_blank">(Bae et al. 2014)</a>
+        <span class="info-icon" data-tooltip="Range: (0-1). Probability of frameshift mutations when the cleavage site is repaired, only for deletions. Detail like mh-Score from Bae et al. 2014 or sequences,.. can be accessed via the button on the right" style="margin-left: 8px;"> i</span>
+      </div>
       <div class="score-value-container">
         <span class="score-value">
           {{ microScore === -999999 ? 'Not enough flank data to compute' : typeof microScore === 'number' ? microScore.toFixed(3) : 'Computing...' }}
@@ -31,7 +35,7 @@
           <table class="microhomology-table">
             <thead>
               <tr>
-                <th>Score</th>
+                <th>mh-Score</th>
                 <th>Sequence</th>
                 <th>Frameshift</th>
               </tr>
@@ -393,5 +397,51 @@ const formatValue = (value: any) => {
   white-space: nowrap;
   display: inline-block;
 }
+
+
+.header-with-tooltip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: help;
+    }
+
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #d1d5db;
+      color: #4b5563;
+      font-size: 12px;
+      font-weight: 700;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+        .info-icon:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1f2937;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 400;
+      white-space: normal;
+      width: max-content;
+      max-width: 300px;
+      line-height: 1.4;
+      margin-top: 8px;
+      z-index: 1000;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      pointer-events: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
 
 </style>

@@ -121,8 +121,18 @@
             <th>Location</th>
             <th>Strand</th>
             <th>GC Content (%)</th>
-            <th>Self-complementary</th>
-            <th>Mismatch (0-1-2-3)</th>
+            <th>
+              <div class="header-with-tooltip">
+                <span>Self-complementary</span>
+                <span class="info-icon" data-tooltip="Self-complementarity score of the standalone sgRNA (20 bp), predicted by RNAfold. Secondary structure and MFE details for the sgRNA and crRNA–tracrRNA complex are available under button View on each sgRNA" style="margin-left: 8px;">i</span>
+              </div>
+            </th>
+            <th>
+              <div class="header-with-tooltip">
+                <span>Mismatch (0-1-2-3)</span>
+                <span class="info-icon" data-tooltip="The number of predicted off-target sites for each sgRNA, ordered and displayed by mismatch level (0, 1, 2, 3 mismatches), in the format a–b–c–d. Detail location and results for each sgRNA can be viewed by clicking the View button">i</span>
+              </div>
+            </th>
             <th>Chi tiết</th>
           </tr>
         </thead>
@@ -636,4 +646,50 @@ watch(downloadOption, (newVal) => {
     margin: 1.5rem;
   }
 }
+
+
+.header-with-tooltip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: help;
+    }
+
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #d1d5db;
+      color: #4b5563;
+      font-size: 12px;
+      font-weight: 700;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .info-icon:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1f2937;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 400;
+      white-space: normal;
+      width: max-content;
+      max-width: 150px;
+      line-height: 1.4;
+      margin-top: 8px;
+      z-index: 1000;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      pointer-events: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
 </style>
