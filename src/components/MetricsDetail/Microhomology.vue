@@ -58,6 +58,9 @@
             </tbody>
           </table>
         </div>
+        <div v-if="!dropdownData.data || dropdownData.data.length === 0" class="no-data-message">
+            No MMEJ found
+          </div>
       </div>
     </div>
   </div>
@@ -443,5 +446,16 @@ const formatValue = (value: any) => {
       pointer-events: none;
       animation: fadeIn 0.2s ease-in-out;
     }
+    .no-data-message {
+      padding: 20px;
+      text-align: center;
+      color: #666;
+      font-style: italic;
+      background-color: white;
+      border-radius: 4px;
+      border: 1px dashed #ccc;
+    }
+
+  
 
 </style>

@@ -156,7 +156,7 @@
           <tr v-else v-for="(item, index) in mm" :key="index">
             <td>{{ index + 1 }}</td>
             <td>{{ item.location }}</td>
-            <td>{{ mmseq[index] }}</td>
+            <td class="sequence-font" v-html="formatSequence(mmseq[index], mmpos[index])"></td>
             <td>{{ item.mismatches }}</td>
             <td>{{ mmdt[index] }}</td>
           </tr>
@@ -198,6 +198,7 @@ const re = ref(null)
 const mm = ref(null)
 const mmdt = ref(null)
 const mmseq = ref(null)
+const mmpos = ref(null)
 const idnamefile = ref(0)
 const idRow = ref(0)
 
@@ -245,6 +246,22 @@ const bowtieColumns = [
 const toggleSection = (section: 'primers' | 'mismatches' | 'lindel') => {
   sections.value[section] = !sections.value[section]
 }
+
+const formatSequence = (sequence, posList) => {
+    if (!sequence) return "";
+    if (!posList || posList.length === 0) return sequence;
+    
+    const chars = sequence.split("");
+    const formatted = chars.map((char, index) => {
+      const currentPos = index + 1; 
+      if (posList.includes(currentPos)) {
+        return `<span style="color: red; font-weight: bold;">${char}</span>`;
+      }
+      return char;
+    });
+
+    return formatted.join("");
+};
 
 onMounted(async () => {
   idnamefile.value = route.params.id
@@ -314,6 +331,8 @@ onMounted(async () => {
     }
     
     mmseq.value = bowtieResult.mm_sequence || []
+
+    mmpos.value = bowtieResult.mm_pos || []
   } catch (error) {
     console.error("Error fetching bowtie result data:", error)
   }
@@ -508,4 +527,9 @@ select:focus {
       pointer-events: none;
       animation: fadeIn 0.2s ease-in-out;
     }
+
+.sequence-font {
+  font-family: 'Courier New', Courier, monospace;
+  letter-spacing: 1px;
+}
 </style>

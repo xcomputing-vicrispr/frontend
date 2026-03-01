@@ -77,8 +77,41 @@ onMounted(async () => {
   console.log(2222)
 });
 
+
+const validateFasta = (fastaString) => {
+    if (!fastaString || fastaString.trim() === "") {
+        return { valid: false, message: "Not valid fasta entry" };
+    }
+
+    const lines = fastaString.trim().split('\n');
+    
+    if (!lines[0].startsWith('>')) {
+        return { valid: false, message: "Not valid fasta entry, need ">" before DNA sequences" };
+    }
+
+    if (lines.length < 2 || lines[1].trim() === "") {
+        return { valid: false, message: "Not valid fasta entry" };
+    }
+
+    const sequence = lines.slice(1).join('').replace(/\s/g, '');
+    const dnaRegex = /^[ATGCNRYKMSWBDHV\s]+$/i;
+    if (!dnaRegex.test(sequence)) {
+        return { valid: false, message: "Not valid fasta entry, only IUPAC allowed" };
+    }
+
+    return { valid: true };
+};
+
 const handleFastaEntrySubmit = async () => {
   console.log(dnaSeq.value)
+
+  const check = validateFasta(dnaSeq.value);
+    
+  if (!check.valid) {
+      toast.error(check.message);
+      return; 
+  }
+
   if (pam.value === "custom") {
     const x = customPam.value.trim()
     if (!x) {

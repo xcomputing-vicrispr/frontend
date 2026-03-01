@@ -69,7 +69,39 @@ onMounted(async () => {
   console.log(2222)
 });
 
+const validateCoordinate = (coord) => {
+  const regex = /^([^:]+):(\d+)-(\d+)$/;
+  const match = coord.trim().match(regex);
+
+  if (!match) return { valid: false, error: "The entry must be SeqID:a-b" };
+
+  const seqid = match[1];
+  const a = parseInt(match[2], 10);
+  const b = parseInt(match[3], 10);
+
+  if (a <= 0 || b <= 0 || a >= b) {
+    return { valid: false, error: "Coordinates must be positive and a < b" };
+  }
+
+  if (b - a > 30000) {
+    return { valid: false, error: "The maximum bp allowed per query is 30000 bp" };
+  }
+
+  return { valid: true, data: { seqid, a, b } };
+};
+
 const handleCoordinateSubmit = async () => {
+
+  const result = validateCoordinate(coordinate.value);
+
+  if (!result.valid) {
+    toast.error(result.error);
+    return;
+  }
+
+  // coordinate phải có định dạng seqid:a-b, trong ddos seqid la kieu accession number, chr1, chr2,... a < b, 
+  // chi chap nhan nhung seqid dong thoi co trong file annotation va fasta
+
   if (pam.value === "custom") {
     const x = customPam.value.trim()
     if (!x) {

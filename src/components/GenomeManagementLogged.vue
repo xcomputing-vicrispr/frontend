@@ -69,12 +69,14 @@
             <tr v-for="item in filteredData" :key="item.id">
               <td class="name-cell">{{ item.id }}</td>
               <td class="name-cell">{{ item.gname }}</td>
-              <td class="name-cell">{{ item.kbstorage }}</td>
-              <td class="name-cell">{{ item.status }}</td>
+              <td class="name-cell">{{ item.kbstorage }} MB</td>
+              <td class="name-cell">
+                {{ item.status }}<span v-if="item.log">, {{ item.log }}</span>
+              </td>
               <td>
                 <div class="action-buttons">
                 <button 
-                  v-if="item.status === 'Success, genome ready' && item.gw_state === 'available' && item.kbstorage < 104857600"
+                  v-if="item.status === 'success' && item.gw_state === 'available' && item.kbstorage < 50"
                   class="add-btn" 
                   title="genomewide" 
                   @click="openRequestForm(item.id, item.gname)">
@@ -173,8 +175,9 @@ onMounted(async () => {
     data_non_genome.value = result.map((item: any, index: number) => ({
       id: item.id || index + 1,
       gname: item.gname || `Unknown`,
-      kbstorage: item.kbstorage || '-1',
+      kbstorage: (item.kbstorage / (1024 * 1024)).toFixed(2) || '-1',
       status: item.status || 'Pending',
+      log: item.log || '',
       task_queue_id: item.task_queue_id || '',
       gw_state: item.gw_state || 'unknown',
       upload_id: item.upload_id || -1
@@ -204,10 +207,10 @@ const handleRequestSubmit = async (data: any) => {
     const xx = await runFaissPipeline(UID.value, data.genomeName, data.PAM, data.sgRNAlength,
     data.seedRegion, data.hammingDistance, data.flankUp, data.flankDown, data.emails);
     console.log(data)
-    alert('bu')
+    toast.info("Request sent successfully, please check your mail after some minutes.")
   } catch (error) {
     console.error('Error:', error)
-    alert('fail r')
+    alert('Fail, unknown error')
   }
 }
 
