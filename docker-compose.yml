@@ -1,6 +1,6 @@
 version: '3'
 services:
-  vuejs-app:
+  vicrispr-frontend:
     build:
       context: .
       dockerfile: Dockerfile
