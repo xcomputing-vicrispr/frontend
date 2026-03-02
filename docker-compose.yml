@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8081:80"
+      - "8098:80"
     networks:
       - vicrispr-net
     volumes:

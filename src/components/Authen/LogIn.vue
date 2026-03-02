@@ -50,6 +50,8 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { logIn } from "../../api/api";
+import {toast} from "vue3-toastify";
+
 
 const router = useRouter();
 
@@ -68,10 +70,12 @@ const handleLogin = async (): Promise<void> => {
     const x = await logIn(username.value, password.value)
     console.log(x.access_token)
     auth.setToken(x.access_token)
+    toast.success('Log in successfully, hello ${username.value}');
     router.push('/')
 
   } catch (error) {
-    console.error('Login failed:', error);
+    const msg = error.response?.data?.message || 'Login failed. Please try again.';
+    toast.error(msg);
   } finally {
     isLoading.value = false;
   }

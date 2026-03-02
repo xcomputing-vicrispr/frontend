@@ -39,7 +39,7 @@
         {{ 
           microScore === -999999 
             ? 'Not enough flank data to compute' 
-            : rs3 === 'N/S' 
+            : rs3 === 999
               ? 'Only for NGG PAM' 
               : typeof rs3 === 'number' 
                 ? rs2.toFixed(3) 
@@ -58,7 +58,7 @@
         {{ 
           microScore === -999999 
             ? 'Not enough flank data to compute' 
-            : rs3 === 'N/S' 
+            : rs3 === 999 
               ? 'Only for NGG PAM' 
               : typeof rs3 === 'number' 
                 ? rs3.toFixed(3) 

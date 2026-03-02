@@ -75,6 +75,8 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { signUp } from "../../api/api";
+import {toast} from "vue3-toastify";
+
 
 const router = useRouter();
 
@@ -90,19 +92,25 @@ const handleSignup = async (): Promise<void> => {
   try {
     // Validate passwords match
     if (password.value !== confirmPassword.value) {
-      alert('Passwords do not match!');
+      toast.error('Passwords do not match!');
       isLoading.value = false;
       return;
     }
 
     const x = await signUp(username.value, password.value, email.value)
     if (x.msg == "User created") {
-        console.log("bu")
+        toast.success("Sign up successfully")
     }
-    router.push('/login');
+    setTimeout(() => {
+        router.push('/login')
+    }, 2500)
     
-  } catch (error) {
-    console.error('Signup failed:', error);
+  } catch (err) {
+    if (err.response && err.response.data) {
+      toast.error(err.response.data.detail)
+    } else {
+      toast.error("Network error")
+    }
   } finally {
     isLoading.value = false;
   }

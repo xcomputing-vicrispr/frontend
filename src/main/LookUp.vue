@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import HelloWorld from '../components/HelloWorld.vue'
 import GeneNameEntry from "../components/SearchMode/GeneNameEntry.vue";
 import { ref } from 'vue'
 import FastaEntry from "../components/SearchMode/FastaEntry.vue";

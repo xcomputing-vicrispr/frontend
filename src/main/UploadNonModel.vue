@@ -96,14 +96,14 @@ const handleFastaChange = async (e: Event) => {
     fastaUploaded.value = false
     const fileName = fastaFile.value?.name || "3_-#4_-$*(_6"
     const xxx = await cleanTmp(tabSessionId.value, xx.id, "fasta", fileName);
-    toast.success("dang up fasta tu tu tung chunk…");
+    toast.success("Fasta uploading...");
     const fastaPromise = await uploadOneFile(
       xx.id, fastaFile.value, "fasta", (p) => (fastaProgress.value = p)
     );
     fastaUploaded.value = true 
   } catch (err: any) {
     console.error(err)
-    toast.error(`Lỗi upload FASTA: ${err?.message || err}`)
+    toast.error(`Upload FASTA Error: ${err?.message || err}`)
     // Reset input TRƯỚC khi set null
     if (fastaInputRef.value) {
       fastaInputRef.value.value = ''
@@ -123,7 +123,7 @@ const handleAnnoChange = async (e: Event) => {
   }
 
   if(fastaFile.value != null && fastaFile.value.name.split('.')[0] !== annotationFile.value.name.split('.')[0]) {
-    toast.error("ten file phai giong nhau")
+    toast.error("Filename must be same")
     // Reset input TRƯỚC khi set null
     if (annotationInputRef.value) {
       annotationInputRef.value.value = ''
@@ -150,15 +150,15 @@ const handleAnnoChange = async (e: Event) => {
     annoUploaded.value = false
     const fileName = annotationFile.value?.name || "3_-#4_-$*(_6"
     const xxx = await cleanTmp(tabSessionId.value, xx.id, "annotation", fileName);
-    toast.success("dang up annotation tu tu tung chunk…");
+    toast.success("Annotation uploading");
     const annoPromise = await uploadOneFile(
       xx.id, annotationFile.value, "annotation", (p) => (annoProgress.value = p)
     );
     annoUploaded.value = true
   } catch (err: any) {
     console.error(err)
-    toast.error(`Lỗi upload Annotation: ${err?.message || err}`)
-    // Reset input TRƯỚC khi set null
+    toast.error(`Upload Annotation error: ${err?.message || err}`)
+    // Reset input before set null
     if (annotationInputRef.value) {
       annotationInputRef.value.value = ''
     }
@@ -172,7 +172,7 @@ const handleAnnoChange = async (e: Event) => {
 const SetUpFileCanThiet = async (id: number) => {
   try {
     await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name);
-    toast.success("tai thanh cong");
+    toast.success("Successfully upload, please wait some minutes to processing");
   } catch (err: any) {
     toast.error(`fail: ${err.message}`);
   }
