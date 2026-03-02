@@ -257,7 +257,7 @@ const formatSequence = (sequence, posList) => {
     
     const chars = sequence.split("");
     const formatted = chars.map((char, index) => {
-      const currentPos = index + 1; 
+      const currentPos = index; 
       if (posList.includes(currentPos)) {
         return `<span style="color: red; font-weight: bold;">${char}</span>`;
       }
