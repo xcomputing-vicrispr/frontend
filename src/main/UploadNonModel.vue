@@ -178,8 +178,12 @@ const SetUpFileCanThiet = async (id: number) => {
   }
 }
 
+function generateId(): string {
+  return `${Date.now()}_${Math.random().toString(36).substring(2, 10)}`
+}
+
 async function uploadOneFile(id: number, file: File, fileType: "fasta" | "annotation", showTienDo: (n:number)=>void) {
-  const fileId = `${crypto.randomUUID()}_${file.name}_${file.size}`;
+  const fileId = `${generateId()}_${file.name}_${file.size}`;
   const total = Math.ceil(file.size / CHUNK_SIZE);
 
   for (let index = 0; index < total; index++) {
