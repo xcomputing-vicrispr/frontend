@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { signUp } from "../../api.ts";
+import { signUp } from "../../api/api";
 
 const router = useRouter();
 

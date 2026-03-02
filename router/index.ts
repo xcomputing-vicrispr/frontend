@@ -1,15 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Home from "../src/Home.vue";
-import LookUp from "../src/LookUp.vue";
-import ResultDetails from "../src/ResultDetails.vue";
-import ErrorPage from "../src/ErrorPage.vue";
-import Result from "../src/Result.vue";
-import Visualize from "../src/Visualize.vue";
-import UploadNonModel from "../src/UploadNonModel.vue";
+import Home from "../src/main/Home.vue";
+import LookUp from "../src/main/LookUp.vue";
+import ResultDetails from "../src/main/ResultDetails.vue";
+import ErrorPage from "../src/main/ErrorPage.vue";
+import Result from "../src/main/Result.vue";
+import Visualize from "../src/main/Visualize.vue";
+import UploadNonModel from "../src/main/UploadNonModel.vue";
 import LogIn from "../src/components/Authen/LogIn.vue";
 import SignUp from "../src/components/Authen/SignUp.vue";
 import GenomeManagementLogged from "../src/components/GenomeManagementLogged.vue"; 
-import { useAuthStore } from '../src/globalVar' 
+import { useAuthStore } from '../src/utils/globalVar' 
 
 
 

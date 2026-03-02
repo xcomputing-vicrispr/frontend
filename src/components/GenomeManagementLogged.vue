@@ -131,9 +131,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../globalVar'
+import { useAuthStore } from '../utils/globalVar'
 import {toast} from "vue3-toastify";
-import { getUserID, getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api'
+import { getUserID, getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api/api'
 import RequestGenomeWideForm from './RequestGenomeWideForm.vue'
 
 

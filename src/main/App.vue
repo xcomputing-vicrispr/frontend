@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import HelloWorld from './components/HelloWorld.vue'
-import TinhTrang from "./components/TinhTrang.vue";
-import SideBar from "./components/SideBar.vue"
-import SideBarLogged from "./components/SideBarLogged.vue"
+import SideBar from "../components/SideBar.vue"
+import SideBarLogged from "../components/SideBarLogged.vue"
 
-import { useAuthStore } from './globalVar'
+import { useAuthStore } from '../utils/globalVar'
 const auth = useAuthStore()
 </script>
 

@@ -49,7 +49,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { logIn } from "../../api";
+import { logIn } from "../../api/api";
 
 const router = useRouter();
 
@@ -57,7 +57,7 @@ const username = ref<string>('');
 const password = ref<string>('');
 const isLoading = ref<boolean>(false);
 
-import { useAuthStore } from '../../globalVar'
+import { useAuthStore } from '../../utils/globalVar'
 
 const auth = useAuthStore()
 

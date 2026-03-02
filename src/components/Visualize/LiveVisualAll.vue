@@ -71,8 +71,6 @@ onMounted(() => {
   console.log(props.vis_strand)
   addSgRNAsToTracks();
   
-  console.log("Total sgRNAs:", sgRNAs.value.length);
-  console.log("Template start (mn):", props.mn);
   
   const fastaUrl = createFakeFasta(CHROMOSOME_ID, props.fullTemplate);
   

@@ -70,15 +70,14 @@
 import { ref, watch } from "vue"
 
 interface Props {
-  microScore: number | null
-  onFetchDetails?: (idFile: number, idRow: number) => Promise<any>
-  idFile?: number
-  idRow?: number
+  microScore?: number | null;
+  idFile: string | number;
+  idRow: string | number; 
 }
 
 const props = withDefaults(defineProps<Props>(), {
   microScore: null,
-  idFile: 0,
+  idFile: '',
   idRow: 0
 })
 
@@ -102,7 +101,6 @@ const fetchDropdownData = async () => {
     if (props.onFetchDetails) {
       data = await props.onFetchDetails(props.idFile, props.idRow)
     }
-    console.log(data)
     dropdownData.value = data
   } catch (error) {
     dropdownError.value = error instanceof Error ? error.message : 'Không thể tải dữ liệu chi tiết'

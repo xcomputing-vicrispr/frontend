@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {ref, onMounted, computed} from "vue";
-import {getData, getDNAfromGeneName, getSeq} from "../api.ts";
-import {selectedSpeciesOption} from "../api.ts";
+import {getData, getDNAfromGeneName, getSeq} from "../../api/api.ts";
+import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
-import PrimerSettings from "./PrimerSettings.vue";
-import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../globalVar';
+import PrimerSettings from "../PrimerSettings.vue";
+import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
 import {toast} from "vue3-toastify";
-import { getUserID } from '../api'
+import { getUserID } from '../../api/api'
 
 
 const generalSetting = ref(false);
@@ -701,6 +701,7 @@ function resetSetting() {
   display: flex;
   gap: 20px;
   justify-content: center;
+  margin-top: 15px;
 }
 
 .options-btn {

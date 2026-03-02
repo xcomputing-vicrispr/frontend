@@ -167,9 +167,9 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { submitSendMail } from "../../api.ts"
+import { submitSendMail } from "../../api/api"
 import { toast } from 'vue3-toastify'
-import LiveVisualAll from "../LiveVisualAll.vue"
+import LiveVisualAll from "../Visualize/LiveVisualAll.vue"
 
 const props = defineProps<{
   resultData: any[]

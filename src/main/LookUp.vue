@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
-import GeneNameEntry from "./components/GeneNameEntry.vue";
-import TinhTrang from "./components/TinhTrang.vue";
+import HelloWorld from '../components/HelloWorld.vue'
+import GeneNameEntry from "../components/SearchMode/GeneNameEntry.vue";
 import { ref } from 'vue'
-import FastaEntry from "./components/FastaEntry.vue";
-import CoordinateEntry from "./components/CoordinateEntry.vue";
+import FastaEntry from "../components/SearchMode/FastaEntry.vue";
+import CoordinateEntry from "../components/SearchMode/CoordinateEntry.vue";
 
-const showTinhTrang = ref(false)
 const fastaMode = ref(false)
 const coordinateMode = ref(false)
 const geneNameMode = ref(true)
 
-const toggleTinhTrang = () => {
-  showTinhTrang.value = !showTinhTrang.value
-}
+
 const toggleFastaMode = () => {
   try {
     coordinateMode.value = false

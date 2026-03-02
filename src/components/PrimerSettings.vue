@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed } from 'vue'
-import { usePrimerConfigStore } from '../globalVar'
+import { usePrimerConfigStore } from '../utils/globalVar'
 
 const primerStore = usePrimerConfigStore()
 

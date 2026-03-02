@@ -9,7 +9,6 @@ const reCutSites = []; // Mảng mới cho restriction enzyme cut sites
 
 function createFakeFasta(chrId, length, real_seq) {
   const sequence = real_seq;
-  console.log(real_seq)
   let fastaContent = `>${chrId}\n`;
   
   for (let i = 0; i < sequence.length; i += 80) {
@@ -142,7 +141,7 @@ onMounted(() => {
   if (!igvDiv.value) return;
   const fastaUrl = createFakeFasta(CHROMOSOME_ID, SEQUENCE_LENGTH, props.template_seq);
   
-  console.log('RE Data:', props.re);
+  //console.log('RE Data:', props.re);
   
   // Xóa dữ liệu cũ trước khi thêm mới
   sgRNAs.length = 0;
@@ -150,11 +149,11 @@ onMounted(() => {
   
   // Thêm RE cut sites TRƯỚC
   addRECutSitesToTracks(props.re);
-  console.log('RE Cut Sites:', reCutSites);
+  //console.log('RE Cut Sites:', reCutSites);
   
   // Thêm primers SAU
   addPrimersToTracks(props.resultPrimer, props.start_tem);
-  console.log('Primers:', sgRNAs);
+  //console.log('Primers:', sgRNAs);
   
   const options = {
     reference: {

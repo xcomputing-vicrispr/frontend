@@ -5,7 +5,7 @@
       <h1 class="error-title">{{ status }}</h1>
       <p class="error-detail">{{ detail }}</p>
       <button @click="goHome" class="home-button">
-        Quay lại trang chính
+        Back to home
       </button>
     </div>
   </div>

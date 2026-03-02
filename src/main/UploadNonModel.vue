@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import {toast} from "vue3-toastify";
-import {createDataForNonModel, cleanTmp, API_URL} from "./api.ts";
-import { uploadChunk, mergeChunks, checkDuplicateFiles, getUserID, addNewGenomeToDB, getAllGenomeForUser } from "./api.ts";
+import {createDataForNonModel, cleanTmp, API_URL} from "../api/api.ts";
+import { uploadChunk, mergeChunks, checkDuplicateFiles, getUserID, addNewGenomeToDB, getAllGenomeForUser } from "../api/api";
 import { useRouter } from 'vue-router'
-import { useAuthStore } from './globalVar'
+import { useAuthStore } from '../utils/globalVar'
 
 const auth = useAuthStore()
 

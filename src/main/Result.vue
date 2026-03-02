@@ -39,11 +39,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getsgRNAListFromFile, getFastaData } from "./api.ts"
-import sgRNAFounding from './components/ResultHandle/sgRNAFounding.vue'
-import sgRNAFounded from './components/ResultHandle/sgRNAFounded.vue'
-import sgRNAError from './components/ResultHandle/sgRNAError.vue'
-import sgRNA0Res from './components/ResultHandle/sgRNA0Res.vue'
+import { getsgRNAListFromFile, getFastaData } from "../api/api"
+import sgRNAFounding from '../components/ResultHandle/sgRNAFounding.vue'
+import sgRNAFounded from '../components/ResultHandle/sgRNAFounded.vue'
+import sgRNAError from '../components/ResultHandle/sgRNAError.vue'
+import sgRNA0Res from '../components/ResultHandle/sgRNA0Res.vue'
 
 const route = useRoute()
 const resultData = ref(null)

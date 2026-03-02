@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, ref} from "vue";
 import {toast} from "vue3-toastify";
-import Plot from "./components/Plot.vue";
+import Plot from "../components/Visualize/Plot.vue";
 
 const file = ref<File | null>(null)
 const fileName = computed(() => file.value?.name || "Chưa chọn file")

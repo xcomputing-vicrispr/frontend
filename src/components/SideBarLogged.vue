@@ -25,17 +25,18 @@
       </ul>
     </div>
 
-    <!-- Auth buttons ở cuối -->
     <div class="auth-section">
-      <router-link to="/" class="auth-btn" @click="signout">Sign Out</router-link>
+      <button class="auth-btn" @click="signout">
+        Sign Out
+      </button>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../globalVar'
-import { getUserID } from '../api'
+import { useAuthStore } from '../utils/globalVar'
+import { getUserID } from '../api/api'
 import { ref, onMounted } from "vue"
 
 const userName = ref<string>('unknown')

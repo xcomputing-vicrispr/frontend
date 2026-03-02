@@ -1,26 +1,21 @@
 <script setup lang="ts">
-import {ref, onMounted, computed} from "vue";
-import {getData, getDNAfromGeneName, getSeq, getDNAfromFasta} from "../api.ts";
-import {selectedSpeciesOption} from "../api.ts";
-import {selectedForOption, indexComputing} from "../api.ts";
+import {ref, onMounted} from "vue";
+import {getData, getDNAfromCoordinate} from "../../api/api.ts";
+import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
-import PrimerSettings from "./PrimerSettings.vue";
-import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../globalVar'
+import PrimerSettings from "../PrimerSettings.vue";
+import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar'
 import {toast} from "vue3-toastify";
-import { getUserID } from '../api'
+import { getUserID } from '../../api/api'
 
 
 const UID = ref<number | null>(null)
-const auth = useAuthStore()
-
-
+const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
 
 const generalSetting = ref(false);
 const enzimSetting = ref(false);
 const primerSetting = ref(false);
 const advanceSearch = ref(false);
-
-const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
 
 //general setting
 const sgRNA_len = ref(20)
@@ -42,7 +37,7 @@ const requi5 = ref("none");
 
 
 const message = ref("");
-const dnaSeq = ref("");
+const coordinate = ref("");
 const nmdList = ref("");
 const uList = ref("");
 const dnaBE = ref("default");
@@ -57,60 +52,51 @@ const list = ref([])
 const router = useRouter()
 const data = ref(null)
 
-const customPAM = computed(() => {
-  return pam.value === 'custom' ? customPAM.value : pam.value
-})
-
+const auth = useAuthStore()
 onMounted(async () => {
   let xx = { id: "0" };
   if(auth.token != null) {
     xx = await getUserID(auth.token);
   }
-  console.log(auth.token)
   UID.value = xx.id
-  console.log("Type of xx.id:", typeof xx.id); // <--- đây
   let x = await getData(String(xx.id));
   nmdList.value = x.first;
   uList.value = x.users;
-  console.log(nmdList.value)
-  console.log(uList.value)
   console.log(2222)
 });
 
+const validateCoordinate = (coord) => {
+  const regex = /^([^:]+):(\d+)-(\d+)$/;
+  const match = coord.trim().match(regex);
 
-const validateFasta = (fastaString) => {
-    if (!fastaString || fastaString.trim() === "") {
-        return { valid: false, message: "Not valid fasta entry" };
-    }
+  if (!match) return { valid: false, error: "The entry must be SeqID:a-b" };
 
-    const lines = fastaString.trim().split('\n');
-    
-    if (!lines[0].startsWith('>')) {
-        return { valid: false, message: "Not valid fasta entry, need ">" before DNA sequences" };
-    }
+  const seqid = match[1];
+  const a = parseInt(match[2], 10);
+  const b = parseInt(match[3], 10);
 
-    if (lines.length < 2 || lines[1].trim() === "") {
-        return { valid: false, message: "Not valid fasta entry" };
-    }
+  if (a <= 0 || b <= 0 || a >= b) {
+    return { valid: false, error: "Coordinates must be positive and a < b" };
+  }
 
-    const sequence = lines.slice(1).join('').replace(/\s/g, '');
-    const dnaRegex = /^[ATGCNRYKMSWBDHV\s]+$/i;
-    if (!dnaRegex.test(sequence)) {
-        return { valid: false, message: "Not valid fasta entry, only IUPAC allowed" };
-    }
+  if (b - a > 30000) {
+    return { valid: false, error: "The maximum bp allowed per query is 30000 bp" };
+  }
 
-    return { valid: true };
+  return { valid: true, data: { seqid, a, b } };
 };
 
-const handleFastaEntrySubmit = async () => {
-  console.log(dnaSeq.value)
+const handleCoordinateSubmit = async () => {
 
-  const check = validateFasta(dnaSeq.value);
-    
-  if (!check.valid) {
-      toast.error(check.message);
-      return; 
+  const result = validateCoordinate(coordinate.value);
+
+  if (!result.valid) {
+    toast.error(result.error);
+    return;
   }
+
+  // coordinate phải có định dạng seqid:a-b, trong ddos seqid la kieu accession number, chr1, chr2,... a < b, 
+  // chi chap nhan nhung seqid dong thoi co trong file annotation va fasta
 
   if (pam.value === "custom") {
     const x = customPam.value.trim()
@@ -133,17 +119,17 @@ const handleFastaEntrySubmit = async () => {
   if (offTargetMethod.value === "mismatch-protospacer") {
     offTargetMethod.value = 0, x = protospacerMismatch.value
   } else offTargetMethod.value = 1, x = seedMismatch.value
-  console.log(111212)
+  console.log("vao dc coordinate roi")
 
 
-    const primerCS = usePrimerConfigStore()
+  const primerCS = usePrimerConfigStore()
   if (UID.value !== "0") {
     selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
   }
-try {
-    data.value = await getDNAfromFasta(dnaSeq.value ,selectedSpeciesOption.value, sgRNA_len.value,
-    targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value,
-    scaffoldSeq.value, // general settings
+  try {
+  data.value = await getDNAfromCoordinate(coordinate.value ,selectedSpeciesOption.value, sgRNA_len.value,
+    targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value, // general settings
+    scaffoldSeq.value,
     pam.value, requi5.value, offTargetMethod.value, x, //enzyme settings
     primerCS.min_product_size, primerCS.max_product_size, 
     primerCS.min_primer_size, primerCS.max_primer_size, primerCS.optimal_primer_size, 
@@ -153,7 +139,7 @@ try {
   task_id.value = data.value.task_id
   console.log(data.value.first)
   router.push({ name: 'result', params: { id: data.value.first } })
-}   catch (error: any) {
+  } catch (error: any) {
   console.error("Lỗi:", error);
   router.push({
     name: 'error',
@@ -198,25 +184,25 @@ function resetSetting() {
 <template>
   <div class="form-container">
     <div class="form-header">
-      <h1 class="form-title">Fasta Entry</h1>
+      <h1 class="form-title">Coordinate</h1>
     </div>
 
-    <form @submit.prevent="handleFastaEntrySubmit" class="main-form">
+    <form @submit.prevent="handleCoordinateSubmit" class="main-form">
       <!-- Main Input Section -->
       <div class="input-section">
         <!-- Target Input -->
         <div class="input-group">
           <label class="input-label">Target</label>
-          <textarea
-            v-model="dnaSeq"
+          <input
+            v-model="coordinate"
             class="main-input"
-            placeholder=">example
-ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
-            ></textarea>
-          <p class="input-hint">Fasta entry here</p>
+            placeholder="chr:start-end"
+          >
+          <p class="input-hint">Coordinate here</p>
         </div>
 
-<div class="input-group">
+        <!-- Species Selection -->
+        <div class="input-group">
           <label class="input-label">Genome</label>
           <div class="select-wrapper">
             <select v-model="selectedSpeciesOption" class="form-select">
@@ -236,7 +222,7 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
                   value=""
                   disabled
                 >
-                 Log in to upload your customize
+                  Log in to upload your customize
                 </option>
 
                 <!-- Đã login -->
@@ -258,7 +244,6 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
                   </div>
                 </div>
 
-
         <div class="input-group">
         <label class="input-label">RNA Scaffold</label>
         <input
@@ -270,19 +255,19 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
         </div>
 
         <div class="input-group">
-            <label class="input-label">sgRNA length</label>
-            <div class="select-wrapper">
-              <select v-model="sgRNA_len" class="form-select">
-                <option value="16">16</option>
-                <option value="17">17</option>
-                <option value="18">18</option>
-                <option value="19">19</option>
-                <option value="20">20</option>
-                <option value="21">21</option>
-                <option value="22">22</option>
-                <option value="23">23</option>
-              </select>
-            </div>
+          <label class="input-label">sgRNA length</label>
+          <div class="select-wrapper">
+            <select v-model="sgRNA_len" class="form-select">
+              <option value="16">16</option>
+              <option value="17">17</option>
+              <option value="18">18</option>
+              <option value="19">19</option>
+              <option value="20">20</option>
+              <option value="21">21</option>
+              <option value="22">22</option>
+              <option value="23">23</option>
+            </select>
+          </div>
         </div>
 
         <div class="input-group">
@@ -307,6 +292,7 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
             placeholder="Type your custom PAM here...."
           />
         </div>
+
       </div>
 
       <!-- Settings Content -->
@@ -665,6 +651,7 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
   display: flex;
   gap: 20px;
   justify-content: center;
+  margin-top: 15px;
 }
 
 .options-btn {

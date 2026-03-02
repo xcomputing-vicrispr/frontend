@@ -7,7 +7,6 @@
       </router-link>
     </div>
 
-    <!-- Menu chính -->
     <div class="menu-section">
       <ul class="menu-list">
         <li class="menu-item">
@@ -16,7 +15,6 @@
       </ul>
     </div>
 
-    <!-- Auth buttons ở cuối -->
     <div class="auth-section">
       <router-link to="/login" class="auth-btn">Log In</router-link>
       <router-link to="/signup" class="auth-btn">Sign Up</router-link>

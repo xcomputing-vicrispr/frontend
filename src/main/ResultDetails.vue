@@ -25,7 +25,7 @@
     <Microhomology 
     :microScore="microScore"
     :idFile="idnamefile"
-    :idRow="idRow"
+    :idRow="Number(idRow)"
     :onFetchDetails="fetchMicroDetails"
   />
 
@@ -184,12 +184,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue"
-import { getPrimer, getSingleBowtie, getSingleBowtieDetails, getLindelPre, getREData, getScoreDetails, getMMEJDetails } from "./api.ts"
+import { getPrimer, getSingleBowtie, getSingleBowtieDetails, getLindelPre, getREData, getScoreDetails, getMMEJDetails } from "../api/api.ts"
 import { useRoute } from 'vue-router'
-import { usePrimerConfigStore } from './globalVar'
-import LiveVisualDetail from "./components/LiveVisualDetail.vue" 
-import LindelTable from "./components/MetricsDetail/LindelTable.vue" 
-import Microhomology from "./components/MetricsDetail/Microhomology.vue" 
+import { usePrimerConfigStore } from '../utils/globalVar'
+import LiveVisualDetail from "../components/Visualize/LiveVisualDetail.vue" 
+import LindelTable from "../components/MetricsDetail/LindelTable.vue" 
+import Microhomology from "../components/MetricsDetail/Microhomology.vue" 
 
 const bowtie_seq = ref('')
 const xx = ref('')
@@ -224,6 +224,8 @@ const sections = ref({
   lindel: true
 })
 
+
+
 const primerColumns = [
   'STT',
   'Left primer',
@@ -242,6 +244,8 @@ const bowtieColumns = [
   'Mismatches',
   'Region'
 ]
+
+defineProps(['id', 'itemId'])
 
 const toggleSection = (section: 'primers' | 'mismatches' | 'lindel') => {
   sections.value[section] = !sections.value[section]
@@ -332,13 +336,12 @@ onMounted(async () => {
     
     mmseq.value = bowtieResult.mm_sequence || []
 
+    console.log("herehere", mmseq.value)
+
     mmpos.value = bowtieResult.mm_pos || []
   } catch (error) {
     console.error("Error fetching bowtie result data:", error)
   }
-
-  console.log(rs2.value)
-  console.log(rs3.value)
 })
 
 const fetchMicroDetails = async (idFile, idRow) => {
