@@ -287,6 +287,7 @@ onMounted(async () => {
 
   try {
     re.value = await getREData(idnamefile.value, idRow.value)
+    console.log(re.value)
   } catch (error) {
     console.error("Error fetching restriction enzyme data:", error)
   }
@@ -346,6 +347,7 @@ onMounted(async () => {
 
 const fetchMicroDetails = async (idFile, idRow) => {
   const effData = await getMMEJDetails(idFile, idRow)
+  console.log(effData)
   return effData
 }
 

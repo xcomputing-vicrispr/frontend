@@ -100,6 +100,7 @@ const fetchDropdownData = async () => {
     let data = ""
     if (props.onFetchDetails) {
       data = await props.onFetchDetails(props.idFile, props.idRow)
+      print(data)
     }
     dropdownData.value = data
   } catch (error) {
