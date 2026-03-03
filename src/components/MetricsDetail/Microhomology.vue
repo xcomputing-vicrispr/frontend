@@ -73,6 +73,7 @@ interface Props {
   microScore?: number | null;
   idFile: string | number;
   idRow: string | number; 
+  onFetchDetails?: (idFile: string | number, idRow: string | number) => Promise<any>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
