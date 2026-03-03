@@ -83,7 +83,12 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const isDropdownOpen = ref(false)
-const dropdownData = ref(null)
+const dropdownData = ref({
+  data: [],
+  wild_seq: '',
+  clea1: '',
+  clea2: ''
+})
 const isLoadingDetails = ref(false)
 const dropdownError = ref(null)
 
