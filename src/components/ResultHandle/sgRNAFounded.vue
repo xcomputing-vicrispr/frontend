@@ -150,7 +150,10 @@
                 <span class="text-gray-400 italic">Computing...</span>
               </template>
               <template v-else>
-                {{ item.mm0 }}-{{ item.mm1 }}-{{ item.mm2 }}-{{ item.mm3 || 0 }}
+                {{ formatMismatch(item.mm0) }}-
+                {{ formatMismatch(item.mm1) }}-
+                {{ formatMismatch(item.mm2) }}-
+                {{ formatMismatch(item.mm3) }}
               </template>
             </td>
 
@@ -194,6 +197,13 @@ const goToDetails = (idRow: number) => {
     name: 'result_detail', 
     params: { id: props.idNamefile, itemId: idRow } 
   })
+}
+
+const formatMismatch = (value) => {
+  if (value == null) return 0
+  const num = Number(value)
+  if (isNaN(num)) return value
+  return num < 0 ? `>=${Math.abs(num)}` : num
 }
 
 const sortedResultData = computed(() => {

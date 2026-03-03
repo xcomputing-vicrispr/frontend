@@ -245,7 +245,7 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
                   :key="item.gname"
                   :value="item.gname"
                 >
-                  {{ item.gname }}
+                  {{ item.gname.split('_').slice(-1)[0] }}
                 </option>
               </optgroup>
 
