@@ -10,7 +10,23 @@
     <div class="menu-section">
       <ul class="menu-list">
         <li class="menu-item">
+          <router-link to="/" class="menu-link">Home</router-link>
+        </li>
+      </ul>
+    </div>
+
+    <div class="menu-section">
+      <ul class="menu-list">
+        <li class="menu-item">
           <router-link to="/lookUp" class="menu-link">Design</router-link>
+        </li>
+      </ul>
+    </div>
+
+    <div class="menu-section">
+      <ul class="menu-list">
+        <li class="menu-item">
+          <router-link to="/" class="menu-link">Help</router-link>
         </li>
       </ul>
     </div>

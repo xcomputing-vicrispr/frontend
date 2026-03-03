@@ -9,7 +9,7 @@ export const selectedOption = ref<string>("None");
 export const selectedSpecies = ref<string>("None");
 export const selectedTraits = ref<string>("None");
 
-export const selectedSpeciesOption = ref<string>("");
+export const selectedSpeciesOption = ref<string>("hg38");
 export const selectedForOption = ref('CRISPRko');
 
 

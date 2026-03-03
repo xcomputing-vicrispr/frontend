@@ -65,9 +65,15 @@ onMounted(async () => {
   let x = await getData(String(xx.id));
   nmdList.value = x.first;
   uList.value = x.users;
-  console.log(nmdList.value)
-  console.log(uList.value)
-  console.log(2222)
+  
+    if (UID.value !== "0") {
+    nmdList.value = x.first.map(item => ({
+      ...item,
+      gname: `nmd_${UID.value}_${item.gname}` 
+    }));
+  }
+
+
 });
 
 
@@ -114,9 +120,7 @@ const handleGeneNameEntrySubmit = async () => {
 
 
   const primerCS = usePrimerConfigStore()
-  if (UID.value !== "0") {
-    selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
-  }
+
   try {
     data.value = await getDNAfromGeneName(sgRNA_len.value, dnaSeq.value ,selectedSpeciesOption.value,
       targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value,
@@ -189,7 +193,7 @@ function resetSetting() {
             class="main-input"
             placeholder="Gene ID in your annotation file"
           >
-          <p class="input-hint">Gene ID entry here</p>
+          <p class="input-hint">eg. EXT1</p>
         </div>
 
         <!-- Species Selection -->

@@ -67,13 +67,19 @@ onMounted(async () => {
   }
   console.log(auth.token)
   UID.value = xx.id
-  console.log("Type of xx.id:", typeof xx.id); // <--- đây
+  console.log("Type of xx.id:", typeof xx.id);
   let x = await getData(String(xx.id));
   nmdList.value = x.first;
   uList.value = x.users;
-  console.log(nmdList.value)
-  console.log(uList.value)
-  console.log(2222)
+
+  if (UID.value !== "0") {
+    nmdList.value = x.first.map(item => ({
+      ...item,
+      gname: `nmd_${UID.value}_${item.gname}` 
+    }));
+  }
+
+
 });
 
 
@@ -136,10 +142,7 @@ const handleFastaEntrySubmit = async () => {
 
 
     const primerCS = usePrimerConfigStore()
-  if (UID.value !== "0") {
-    selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
-  }
-try {
+  try {
     data.value = await getDNAfromFasta(dnaSeq.value ,selectedSpeciesOption.value, sgRNA_len.value,
     targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value,
     scaffoldSeq.value, // general settings
@@ -152,15 +155,15 @@ try {
   task_id.value = data.value.task_id
   console.log(data.value.first)
   router.push({ name: 'result', params: { id: data.value.first } })
-}   catch (error: any) {
-  console.error("Lỗi:", error);
-  router.push({
-    name: 'error',
-    state: {
-      errorStatus: error.response?.status || 500,
-      errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
-    }
-  });
+  }   catch (error: any) {
+    console.error("Lỗi:", error);
+    router.push({
+      name: 'error',
+      state: {
+        errorStatus: error.response?.status || 500,
+        errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
+      }
+    });
 }
 }
 
@@ -225,9 +228,6 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
                 Choose your genome
               </option>
 
-              <!-- =====================
-                  YOUR GENOME
-                  ===================== -->
               <optgroup label="Your Genome">
                 <!-- Chưa login -->
                 <option

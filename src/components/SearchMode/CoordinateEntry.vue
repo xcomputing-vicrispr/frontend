@@ -63,6 +63,14 @@ onMounted(async () => {
   nmdList.value = x.first;
   uList.value = x.users;
   console.log(2222)
+
+
+  if (UID.value !== "0") {
+    nmdList.value = x.first.map(item => ({
+      ...item,
+      gname: `nmd_${UID.value}_${item.gname}` 
+    }));
+  }
 });
 
 const validateCoordinate = (coord) => {
@@ -123,9 +131,7 @@ const handleCoordinateSubmit = async () => {
 
 
   const primerCS = usePrimerConfigStore()
-  if (UID.value !== "0") {
-    selectedSpeciesOption.value = `nmd_${UID.value}_${selectedSpeciesOption.value}`
-  }
+
   try {
   data.value = await getDNAfromCoordinate(coordinate.value ,selectedSpeciesOption.value, sgRNA_len.value,
     targetRegion.value, generalFlank.value, isoformUnion.value, promoterLeft.value, promoterRight.value, mingc.value, maxgc.value, // general settings
