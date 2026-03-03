@@ -94,7 +94,7 @@ export const getScoreDetails = async (name: string, idRow: string) => {
 export const getMMEJDetails = async (name: string, idRow: string) => {
   const response = await axios.post(`${API_URL}/api/getMMEJDetails`, {
     idfile: name,
-    idRow: idRow
+    idRow: String(idRow)
   });
   return response.data;
 };
