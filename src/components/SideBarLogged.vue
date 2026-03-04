@@ -20,7 +20,7 @@
           <router-link to="/lookUp" class="menu-link"> Design</router-link>
         </li>
         <li class="menu-item">
-          <router-link to="/upload_non_model" class="menu-link">Upload custom genome</router-link>
+          <router-link to="/upload_non_model" class="menu-link">Upload genome</router-link>
         </li>
         <li class="menu-item">
           <router-link to="/genome_management" class="menu-link">My genome</router-link>

@@ -291,7 +291,7 @@ onUnmounted(() => {
 <template>
   <div class="upload-container">
     <div class="upload-box">
-      <h1 class="upload-title">Upload Custom Genome</h1>
+      <h1 class="upload-title">Upload Genome</h1>
 
       <div class="upload-group">
         <div class="upload-item">

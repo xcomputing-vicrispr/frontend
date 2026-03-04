@@ -4,11 +4,12 @@ import LookUp from "../src/main/LookUp.vue";
 import ResultDetails from "../src/main/ResultDetails.vue";
 import ErrorPage from "../src/main/ErrorPage.vue";
 import Result from "../src/main/Result.vue";
+import Help from "../src/main/Help.vue";
 import Visualize from "../src/main/Visualize.vue";
 import UploadNonModel from "../src/main/UploadNonModel.vue";
 import LogIn from "../src/components/Authen/LogIn.vue";
 import SignUp from "../src/components/Authen/SignUp.vue";
-import GenomeManagementLogged from "../src/components/GenomeManagementLogged.vue"; 
+import GenomeManagementLogged from "../src/main/GenomeManagementLogged.vue"; 
 import { useAuthStore } from '../src/utils/globalVar' 
 
 
@@ -17,6 +18,7 @@ const routes = [
   { path: '/', component: Home},
   { path:'/visualize', component: Visualize},
   { path: '/lookUp', component: LookUp },
+  { path: '/help', component: Help },
   { path: '/results/:id', name: 'result', component: Result, props: true },
   { path: '/results/:id/details/:itemId', name: 'result_detail', component: ResultDetails, props: true },
   { path: '/upload_non_model', name: 'upload_non_model', component: UploadNonModel, props: true, meta: { requiresAuth: true } },

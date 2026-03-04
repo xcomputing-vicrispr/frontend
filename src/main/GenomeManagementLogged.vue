@@ -134,7 +134,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../utils/globalVar'
 import {toast} from "vue3-toastify";
 import { getUserID, getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api/api'
-import RequestGenomeWideForm from './RequestGenomeWideForm.vue'
+import RequestGenomeWideForm from '../components/RequestGenomeWideForm.vue'
 
 
 

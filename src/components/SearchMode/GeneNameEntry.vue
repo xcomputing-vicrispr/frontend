@@ -18,7 +18,7 @@ const auth = useAuthStore()
 
 //general setting
 const sgRNA_len = ref(20)
-const targetRegion = ref("exon");
+const targetRegion = ref("CDS");
 const promoterLeft = ref(200);
 const promoterRight = ref(200);
 const isoformUnion = ref("yes");
