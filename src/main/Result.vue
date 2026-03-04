@@ -63,9 +63,7 @@ const mn = ref(null)
 onMounted(async () => {
   idnamefile.value = route.params.id
   const rawData = await getsgRNAListFromFile(idnamefile.value)
-  
-  console.log(rawData)
-  
+    
   // Lấy header (dòng đầu tiên)
   const headerData = rawData[0]
   metadata.value = headerData
@@ -121,7 +119,7 @@ onMounted(async () => {
     else {
       //TRUONG HOP REQUEST LA GENE_NAME
       console.log("da o trong nay")
-      console.log(tableData)
+      console.log(rawData)
 
       let loca = null;
       if (resultData.value.length > 0 && resultData.value[0].location) {

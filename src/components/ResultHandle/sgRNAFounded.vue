@@ -143,7 +143,7 @@
             <td>{{ item.location }}</td>
             <td>{{ item.strand }}</td>
             <td>{{ (item['GC Content'] || 0).toFixed(2) }}%</td>
-            <td>{{ item['Secondary structure with scaffold'].split('(')[-1].split(' ')[0] }}</td>
+            <td>{{ item['Secondary structure with scaffold'].split('(').at(-1)?.split(' ')[0] }}</td>
             
             <td class="text-center font-mono">
               <template v-if="item.mm0 === -1 || item.mm0 === undefined">
