@@ -26,7 +26,7 @@
           <router-link to="/genome_management" class="menu-link">My genome</router-link>
         </li>
         <li class="menu-item">
-          <router-link to="/" class="menu-link">Help</router-link>
+          <router-link to="/help" class="menu-link">Help</router-link>
         </li>
       </ul>
     </div>
