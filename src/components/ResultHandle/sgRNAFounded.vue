@@ -124,7 +124,7 @@
             <th>
               <div class="header-with-tooltip">
                 <span>Self-complementary</span>
-                <span class="info-icon" data-tooltip="Self-complementarity score of the standalone sgRNA (20 bp), predicted by RNAfold. Secondary structure and MFE details for the sgRNA and crRNA–tracrRNA complex are available under button View on each sgRNA" style="margin-left: 8px;">i</span>
+                <span class="info-icon" data-tooltip="MFE (Minimum Free Energy) score of the secondary structure crRNA:tracrRNA (kcal/mol), predicted by RNAfold. Detailed secondary structure (dot-bracket notation) and complex analysis are available via the 'View' button" style="margin-left: 8px;">i</span>
               </div>
             </th>
             <th>
@@ -143,7 +143,7 @@
             <td>{{ item.location }}</td>
             <td>{{ item.strand }}</td>
             <td>{{ (item['GC Content'] || 0).toFixed(2) }}%</td>
-            <td>{{ item['Self-complementary'] }}</td>
+            <td>{{ item['Secondary structure with scaffold'].split('(')[-1].split(' ')[0] }}</td>
             
             <td class="text-center font-mono">
               <template v-if="item.mm0 === -1 || item.mm0 === undefined">
@@ -158,7 +158,7 @@
             </td>
 
             <td class="action-cell">
-              <button @click="goToDetails(index)" class="btn-detail">View</button>
+              <button @click="goToDetails(item.originalindex)" class="btn-detail">View</button>
             </td>
           </tr>
         </tbody>
@@ -207,17 +207,14 @@ const formatMismatch = (value) => {
 }
 
 const sortedResultData = computed(() => {
-  const data = [...props.resultData]
-
-  return data.sort((a, b) => {
-    if (a.mm0 !== b.mm0) return a.mm0 - b.mm0;
-    
-    if (a.mm1 !== b.mm1) return a.mm1 - b.mm1;
-
-    if (a.mm2 !== b.mm2) return a.mm2 - b.mm2;
-    
-    return a.mm3 - b.mm3;
-  });
+  return props.resultData
+    .map((item, originalindex) => ({ ...item, originalindex: originalindex }))
+    .sort((a, b) => {
+      if (a.mm0 !== b.mm0) return a.mm0 - b.mm0;
+      if (a.mm1 !== b.mm1) return a.mm1 - b.mm1;
+      if (a.mm2 !== b.mm2) return a.mm2 - b.mm2;
+      return a.mm3 - b.mm3;
+    });
 })
 
 const addEmail = () => {
