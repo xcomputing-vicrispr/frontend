@@ -61,7 +61,7 @@
               <th>Name</th>
               <th>Size</th>
               <th>Status</th>
-              <th>Genome-wide</th>
+              <th>ID</th>
               <th>More</th>
             </tr>
           </thead>
@@ -73,28 +73,31 @@
               <td class="name-cell">
                 {{ item.status }}<span v-if="item.log">, {{ item.log }}</span>
               </td>
-              <td>
-                <div class="action-buttons">
-                <button 
-                  v-if="item.status === 'success' && item.gw_state === 'available' && item.kbstorage < 50"
-                  class="add-btn" 
-                  title="genomewide" 
-                  @click="openRequestForm(item.id, item.gname)">
-                    Request
-                </button>
-                <button 
-                  v-else
-                  class="add-btn disabled-btn" 
-                  title="Genome not ready" 
-                  disabled>
-                    Not Available
-                </button>
-              </div>
+              <td class="name-cell">
+                {{ item.upload_id }}
               </td>
+              <!-- <td>
+                <div class="action-buttons">
+                  <button 
+                    v-if="item.status === 'success' && item.gw_state === 'available' && item.kbstorage < 50"
+                    class="add-btn" 
+                    title="genomewide" 
+                    @click="openRequestForm(item.id, item.gname)">
+                      Request
+                  </button>
+                  <button 
+                    v-else
+                    class="add-btn disabled-btn" 
+                    title="Genome not ready" 
+                    disabled>
+                      Not Available
+                  </button>
+                </div>
+              </td> -->
               <td>
                 <div class="action-buttons">
                   <button 
-                    v-if="item.status === 'Cancelled' || item.status === 'Success, genome ready' || item.status === 'Failed'"
+                    v-if="item.status === 'Cancelled' || item.status === 'success' || item.status === 'Failed'"
                     class="add-btn" 
                     title="Remove Genome" 
                     @click="removeGenomeIQ(item.upload_id, item.gname)">
@@ -133,7 +136,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../utils/globalVar'
 import {toast} from "vue3-toastify";
-import { getUserID, getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api/api'
+import { getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api/api'
 import RequestGenomeWideForm from '../components/RequestGenomeWideForm.vue'
 
 
@@ -167,10 +170,9 @@ const filteredData = computed(() => {
 
 onMounted(async () => {
   try {
-    const xx = await getUserID(auth.token)
-    UID.value = xx.id
+    UID.value = 0
     console.log(23232323)
-    const result = await getAllGenomeForUser(xx.id)
+    const result = await getAllGenomeForUser(0)
     console.log(111111111)
     data_non_genome.value = result.map((item: any, index: number) => ({
       id: item.id || index + 1,
@@ -229,7 +231,7 @@ const openRequestForm = (genomeId: number, genomeName: string) => {
 const deleteTaskIQ = async (upload_id: string, task_queue_id: string, faname: string) => {
   console.log("bam dc nut delete roi");
   console.log(UID.value)
-  const kk = await deleteTask(upload_id, task_queue_id, UID.value, faname);
+  const kk = await deleteTask(upload_id, task_queue_id, 0, faname);
   if (kk.code == "done"){
     toast.warning("Task can not be canceled, please reload the page to update status");
     setTimeout(() => window.location.reload(), 1000);

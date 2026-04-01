@@ -21,10 +21,10 @@ const routes = [
   { path: '/help', component: Help },
   { path: '/results/:id', name: 'result', component: Result, props: true },
   { path: '/results/:id/details/:itemId', name: 'result_detail', component: ResultDetails, props: true },
-  { path: '/upload_non_model', name: 'upload_non_model', component: UploadNonModel, props: true, meta: { requiresAuth: true } },
+  { path: '/upload_non_model', name: 'upload_non_model', component: UploadNonModel, props: true},
   { path: '/login', name: 'login', component: LogIn, props: true },
   { path: '/signup', name: 'signup', component: SignUp, props: true },
-  { path: '/genome_management', name: 'genome_management', component: GenomeManagementLogged, props: true, meta: { requiresAuth: true } },
+  { path: '/genome_management', name: 'genome_management', component: GenomeManagementLogged, props: true},
   {
     path: "/error",
     name: "error",

@@ -8,8 +8,7 @@ const auth = useAuthStore()
 
 <template>
   <div class="app-container">
-    <SideBarLogged class="sidebar" v-if="auth.isLoggedIn" />
-    <SideBar class="sidebar" v-else/>
+    <SideBarLogged class="sidebar"/>
 
     <!-- Nội dung chính bên phải -->
     <main class="main-content">

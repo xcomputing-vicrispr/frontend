@@ -6,7 +6,6 @@ import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
 import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
 import {toast} from "vue3-toastify";
-import { getUserID } from '../../api/api'
 
 
 const generalSetting = ref(false);
@@ -14,6 +13,8 @@ const enzimSetting = ref(false);
 const primerSetting = ref(false);
 const advanceSearch = ref(false);
 const auth = useAuthStore()
+const freeMode = ref(false)
+
 
 
 //general setting
@@ -56,13 +57,11 @@ const UID = ref<number | null>(null)
 
 onMounted(async () => {
   let xx = { id: "0" };
-  if(auth.token != null) {
-    xx = await getUserID(auth.token);
-  }
   console.log(auth.token)
-  UID.value = xx.id
+  UID.value = 0
   console.log("Type of xx.id:", typeof xx.id); // <--- đây
-  let x = await getData(String(xx.id));
+  console.log("Type of UID.value:", typeof UID.value); // <--- đây
+  let x = await getData(String(UID.value));
   nmdList.value = x.first;
   uList.value = x.users;
   
@@ -196,50 +195,44 @@ function resetSetting() {
           <p class="input-hint">eg. EXT1</p>
         </div>
 
-        <!-- Species Selection -->
         <div class="input-group">
           <label class="input-label">Genome</label>
-          <div class="select-wrapper">
-            <select v-model="selectedSpeciesOption" class="form-select">
+          <div style="display: flex; gap: 8px; align-items: center;">
+            
+            <div v-if="!freeMode" class="select-wrapper" style="flex: 1;">
+              <select v-model="selectedSpeciesOption" class="form-select">
+                <option value="" disabled hidden>Choose your genome</option>
+                <optgroup label="Your Genome">
+                  <option v-for="item in nmdList" :key="item.gname" :value="item.gname">
+                    {{ item.gname.split('_').slice(-1)[0] }}
+                  </option>
+                </optgroup>
+                <optgroup label="General Genome">
+                  <option value="hg38">Homo sapiens (hg38)</option>
+                </optgroup>
+              </select>
+            </div>
 
-              <!-- Placeholder -->
-              <option value="" disabled hidden>
-                Choose your genome
-              </option>
+            <input
+              v-else
+              v-model="selectedSpeciesOption"
+              class="main-input"
+              style="flex: 1;"
+              placeholder="Type genome name..."
+            />
 
-              <!-- =====================
-                  YOUR GENOME
-                  ===================== -->
-              <optgroup label="Your Genome">
-                <!-- Chưa login -->
-                <option
-                  v-if="UID === '0'"
-                  value=""
-                  disabled
-                >
-                  Log in to upload your customize
-                </option>
+            <button
+              type="button"
+              @click="freeMode ? (freeMode = false, selectedSpeciesOption = 'hg38') : (freeMode = true, selectedSpeciesOption = '')"
+              class="mode-toggle-btn"
+              :title="freeMode ? 'Switch to select mode' : 'Switch to free input mode'"
+            >
+              {{ freeMode ? 'Custom' : 'Reference' }}
+            </button>
+          </div>
+        </div>
 
-                <!-- Đã login -->
-                <option
-                  v-else
-                  v-for="item in nmdList"
-                  :key="item.gname"
-                  :value="item.gname"
-                >
-                  {{ item.gname.split('_').slice(-1)[0] }}
-                </option>
-              </optgroup>
-
-              <!-- =====================GENERAL GENOME===================== -->
-              <optgroup label="General Genome">
-                <option value="hg38">Homo sapiens (hg38)</option>
-              </optgroup>
-                    </select>
-                  </div>
-                </div>
-
-          <div class="input-group">
+        <div class="input-group">
           <label class="input-label">RNA Scaffold</label>
           <input
             v-model="scaffoldSeq"
@@ -263,7 +256,7 @@ function resetSetting() {
                 <option value="23">23</option>
               </select>
             </div>
-          </div>
+        </div>
 
         <div class="input-group">
           <label class="input-label">PAM</label>
@@ -772,5 +765,20 @@ function resetSetting() {
   .submit-btn {
     width: 100%;
   }
+}
+
+.mode-toggle-btn {
+  padding: 10px 14px;
+  border: 2px solid #DDA15E;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mode-toggle-btn:hover {
+  background: #ff9100;
 }
 </style>

@@ -6,7 +6,6 @@ import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
 import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar'
 import {toast} from "vue3-toastify";
-import { getUserID } from '../../api/api'
 
 
 const UID = ref<number | null>(null)
@@ -62,13 +61,11 @@ const customPAM = computed(() => {
 
 onMounted(async () => {
   let xx = { id: "0" };
-  if(auth.token != null) {
-    xx = await getUserID(auth.token);
-  }
+
   console.log(auth.token)
-  UID.value = xx.id
+  UID.value = 0
   console.log("Type of xx.id:", typeof xx.id);
-  let x = await getData(String(xx.id));
+  let x = await getData(String(0));
   nmdList.value = x.first;
   uList.value = x.users;
 

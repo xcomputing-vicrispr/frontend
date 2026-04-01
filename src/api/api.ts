@@ -401,13 +401,6 @@ export const signUp = async (username: string, password: string, email: string) 
   return response.data;
 }
 
-export const getUserID = async (token: string) => {
-    const response = await axios.post(`${API_URL}/auth/getUserID`, {
-    token: token
-  });
-  return response.data;
-}
-
 
 export const addNewGenomeToDB = async (tabssid: string, gname: string, owner_id: number, kbstorage: number, status: string, log: string) => {
     const response = await axios.post(`${API_URL}/non_model/add_new_genome_to_db`, {

@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import {toast} from "vue3-toastify";
 import {createDataForNonModel, cleanTmp, API_URL} from "../api/api.ts";
-import { uploadChunk, mergeChunks, checkDuplicateFiles, getUserID, addNewGenomeToDB, getAllGenomeForUser } from "../api/api";
+import { uploadChunk, mergeChunks, checkDuplicateFiles, addNewGenomeToDB, getAllGenomeForUser } from "../api/api";
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../utils/globalVar'
 
@@ -91,14 +91,13 @@ const handleFastaChange = async (e: Event) => {
     return
   }
 
-  const xx = await getUserID(auth.token)
   try {
     fastaUploaded.value = false
     const fileName = fastaFile.value?.name || "3_-#4_-$*(_6"
-    const xxx = await cleanTmp(tabSessionId.value, xx.id, "fasta", fileName);
+    const xxx = await cleanTmp(tabSessionId.value, 0, "fasta", fileName);
     toast.success("Fasta uploading...");
     const fastaPromise = await uploadOneFile(
-      xx.id, fastaFile.value, "fasta", (p) => (fastaProgress.value = p)
+      0, fastaFile.value, "fasta", (p) => (fastaProgress.value = p)
     );
     fastaUploaded.value = true 
   } catch (err: any) {
@@ -145,14 +144,13 @@ const handleAnnoChange = async (e: Event) => {
     return
   }
 
-  const xx = await getUserID(auth.token)
   try {
     annoUploaded.value = false
     const fileName = annotationFile.value?.name || "3_-#4_-$*(_6"
-    const xxx = await cleanTmp(tabSessionId.value, xx.id, "annotation", fileName);
+    const xxx = await cleanTmp(tabSessionId.value, 0, "annotation", fileName);
     toast.success("Annotation uploading");
     const annoPromise = await uploadOneFile(
-      xx.id, annotationFile.value, "annotation", (p) => (annoProgress.value = p)
+      0, annotationFile.value, "annotation", (p) => (annoProgress.value = p)
     );
     annoUploaded.value = true
   } catch (err: any) {
@@ -220,8 +218,8 @@ const handleUploadProcess = async () => {
   console.log("fastaFile", fastaFile.value);
   hasSubmitted.value = true;
   try {
-    const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], UID.value.id, fastaFile.value.size, "pending", "");
-    SetUpFileCanThiet(UID.value.id);
+    const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], 0, fastaFile.value.size, "pending", "");
+    SetUpFileCanThiet(0);
     console.timeEnd("handleUploadProcess");
     router.push({ name: 'genome_management'})
   } catch (error: any) {
@@ -241,14 +239,14 @@ const anno = ref("3_-#4_-$*(_6)");
 
 const cleanTempFiles = () => {
 
-   if (!UID.value || !UID.value.id) return;
+   if (!UID.value) return;
 
   if (!tabSessionId.value) return;
 
   try {
     const payloads = [
-      { owner_id: UID.value.id, file_type: "fasta", file_name: fafa.value, session_id: tabSessionId.value },
-      { owner_id: UID.value.id, file_type: "annotation", file_name: anno.value, session_id: tabSessionId.value }
+      { owner_id: 0, file_type: "fasta", file_name: fafa.value, session_id: tabSessionId.value },
+      { owner_id: 0, file_type: "annotation", file_name: anno.value, session_id: tabSessionId.value }
     ];
 
     for (const data of payloads) {
@@ -263,14 +261,13 @@ const cleanTempFiles = () => {
 }
 
 onMounted(async () => {
-  const xx = await getUserID(auth.token)
-  const result = await getAllGenomeForUser(xx.id)
+  const result = await getAllGenomeForUser(0)
   existGenome.value = result.map(item => item.gname)
 
   console.log(existGenome.value)
 
   tabSessionId.value = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-  UID.value = await getUserID(auth.token);
+  UID.value = 0
   fafa.value = fastaFile.value?.name || "3_-#4_-$*(_6";
   anno.value = annotationFile.value?.name || "3_-#4_-$*(_6";
   window.addEventListener('beforeunload', cleanTempFiles);

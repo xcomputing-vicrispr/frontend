@@ -6,7 +6,6 @@ import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
 import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar'
 import {toast} from "vue3-toastify";
-import { getUserID } from '../../api/api'
 
 
 const UID = ref<number | null>(null)
@@ -54,12 +53,8 @@ const data = ref(null)
 
 const auth = useAuthStore()
 onMounted(async () => {
-  let xx = { id: "0" };
-  if(auth.token != null) {
-    xx = await getUserID(auth.token);
-  }
-  UID.value = xx.id
-  let x = await getData(String(xx.id));
+  UID.value = 0
+  let x = await getData(String(0));
   nmdList.value = x.first;
   uList.value = x.users;
   console.log(2222)
@@ -218,22 +213,8 @@ function resetSetting() {
                 Choose your genome
               </option>
 
-              <!-- =====================
-                  YOUR GENOME
-                  ===================== -->
-              <optgroup label="Your Genome">
-                <!-- Chưa login -->
+              <optgroup label="Custom Genome">
                 <option
-                  v-if="UID === '0'"
-                  value=""
-                  disabled
-                >
-                  Log in to upload your customize
-                </option>
-
-                <!-- Đã login -->
-                <option
-                  v-else
                   v-for="item in nmdList"
                   :key="item.gname"
                   :value="item.gname"
@@ -242,8 +223,7 @@ function resetSetting() {
                 </option>
               </optgroup>
 
-              <!-- =====================GENERAL GENOME===================== -->
-              <optgroup label="General Genome">
+              <optgroup label="Reference Genome">
                 <option value="hg38">Homo sapiens (hg38)</option>
               </optgroup>
                     </select>

@@ -7,10 +7,6 @@
       </router-link>
     </div>
 
-    <div class="user-greeting">
-      <p class="greeting-text">Hello, {{ userName }}</p>
-    </div>
-
     <div class="menu-section">
       <ul class="menu-list">
         <li class="menu-item">
@@ -30,35 +26,19 @@
         </li>
       </ul>
     </div>
-
-    <div class="auth-section">
-      <button class="auth-btn" @click="signout">
-        Sign Out
-      </button>
-    </div>
   </nav>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../utils/globalVar'
-import { getUserID } from '../api/api'
 import { ref, onMounted } from "vue"
 
-const userName = ref<string>('unknown')
 const auth = useAuthStore()
 const router = useRouter()
 
 onMounted(async () => {
-  try {
-    if(auth.token != null) {
-      const user = await getUserID(auth.token)
-      userName.value = user.name || 'unknown'
-    }
-  } catch (error) {
-    console.error('Error fetching user:', error)
-    userName.value = 'unknown'
-  }
+
 })
 
 const signout = async () => {
