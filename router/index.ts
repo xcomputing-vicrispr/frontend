@@ -7,6 +7,7 @@ import Result from "../src/main/Result.vue";
 import Help from "../src/main/Help.vue";
 import Visualize from "../src/main/Visualize.vue";
 import UploadNonModel from "../src/main/UploadNonModel.vue";
+import GenomeTracker from "../src/main/GenomeTracker.vue";
 import LogIn from "../src/components/Authen/LogIn.vue";
 import SignUp from "../src/components/Authen/SignUp.vue";
 import GenomeManagementLogged from "../src/main/GenomeManagementLogged.vue"; 
@@ -17,7 +18,8 @@ import { useAuthStore } from '../src/utils/globalVar'
 const routes = [
   { path: '/', component: Home},
   { path:'/visualize', component: Visualize},
-  { path: '/lookUp', component: LookUp },
+  { path: '/lookUp', name: 'lookup', component: LookUp },
+  { path: '/track-genome', name: 'track-genome', component: GenomeTracker },
   { path: '/help', component: Help },
   { path: '/results/:id', name: 'result', component: Result, props: true },
   { path: '/results/:id/details/:itemId', name: 'result_detail', component: ResultDetails, props: true },

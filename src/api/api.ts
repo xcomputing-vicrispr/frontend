@@ -473,5 +473,9 @@ export const runFaissPipeline = async (owner_id: number, genome_name: string, pa
   return response.data;
 }
 
+export const getGenomeStatus = async (genomeName: string, ownerId: number) => {
+  const response = await axios.get(`${API_URL}/non_model/genome-status/${genomeName}/${ownerId}`);
+  return response.data;
+};
 
 

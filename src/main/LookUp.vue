@@ -3,7 +3,9 @@ import GeneNameEntry from "../components/SearchMode/GeneNameEntry.vue";
 import { ref } from 'vue'
 import FastaEntry from "../components/SearchMode/FastaEntry.vue";
 import CoordinateEntry from "../components/SearchMode/CoordinateEntry.vue";
+import { useRouter } from 'vue-router'
 
+const router = useRouter()
 const fastaMode = ref(false)
 const coordinateMode = ref(false)
 const geneNameMode = ref(true)
@@ -36,6 +38,10 @@ const toggleGeneNameMode = () => {
   } catch(e) {
     console.error("toggleGeneNameMode error:", e)
   }
+}
+
+const goToTracker = () => {
+  router.push({ name: 'track-genome' })
 }
 
 </script>
@@ -119,6 +125,18 @@ const toggleGeneNameMode = () => {
   background-color: #cc8844;
   border-color: #cc8844;
   box-shadow: 0 6px 16px rgba(204, 136, 68, 0.3);
+}
+
+.tracker-btn {
+  border-color: #606C38;
+  color: #606C38;
+}
+
+.tracker-btn:hover {
+  background-color: #606C38;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(96, 108, 56, 0.3);
 }
 
 .content-container {

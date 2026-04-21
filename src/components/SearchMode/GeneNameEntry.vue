@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref, onMounted, computed} from "vue";
-import {getData, getDNAfromGeneName, getSeq} from "../../api/api.ts";
+import {getData, getDNAfromGeneName, getSeq, getGenomeStatus} from "../../api/api.ts";
 import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
@@ -15,6 +15,16 @@ const advanceSearch = ref(false);
 const auth = useAuthStore()
 const freeMode = ref(false)
 
+// Genome status checking
+const genomeStatusModal = ref(false);
+const genomeStatusCheckingLoading = ref(false);
+const genomeStatusCheckResult = ref<{status: string; log: string; gw_state: string} | null>(null);
+const genomeStatusCheckError = ref("");
+
+// Inline genome check for custom mode
+const inlineGenomeCheckLoading = ref(false);
+const inlineGenomeCheckResult = ref<{status: string; log: string; gw_state: string} | null>(null);
+const inlineGenomeCheckError = ref("");
 
 
 //general setting
@@ -51,7 +61,7 @@ const taskStore = useTaskStore()
 
 const router = useRouter()
 const data = ref(null)
-const UID = ref<number | null>(null)
+const UID = ref<number>(0)
 
 
 
@@ -86,6 +96,22 @@ const handleGeneNameEntrySubmit = async () => {
   if (!selectedSpeciesOption.value) {
     toast.error("Please choose your genome");
     return;
+  }
+
+  if (freeMode.value) {
+    try {
+      await checkCustomGenomeStatus();
+      const userId = 0;
+      const response = await getGenomeStatus(selectedSpeciesOption.value, userId);
+      
+      if (response.status !== "success" && response.status !== "successful") {
+        toast.error(`Genome "${selectedSpeciesOption.value}" is not ready (Status: ${response.status}). Please check tracker.`);
+        return; 
+      }
+    } catch (error) {
+      toast.error("Failed to verify genome status. Please try again later.");
+      return;
+    }
   }
 
   if (pam.value === "custom") {
@@ -173,6 +199,162 @@ function resetSetting() {
   const primerStore = usePrimerConfigStore()
   primerStore.resetPrimerConfig()
 }
+
+async function checkGenomeQuick() {
+  if (!selectedSpeciesOption.value) {
+    toast.error("Please enter a genome name to check");
+    return;
+  }
+
+  inlineGenomeCheckLoading.value = true;
+  inlineGenomeCheckError.value = "";
+  inlineGenomeCheckResult.value = null;
+
+  try {
+    const userId = UID.value || 0;
+    const response = await getGenomeStatus(selectedSpeciesOption.value, userId);
+    
+    inlineGenomeCheckResult.value = {
+      status: response.status,
+      log: response.log,
+      gw_state: response.gw_state
+    };
+
+    if (response.status === "not_found") {
+      inlineGenomeCheckError.value = "Genome not found";
+      toast.error("Genome not found");
+    } else {
+      toast.success("Genome exists!");
+    }
+  } catch (error: any) {
+    console.error("Error checking genome status:", error);
+    inlineGenomeCheckError.value = error.message || "Error checking genome status";
+    toast.error("Error checking genome status");
+  } finally {
+    inlineGenomeCheckLoading.value = false;
+  }
+}
+
+async function checkCustomGenomeStatus() {
+  if (!selectedSpeciesOption.value) {
+    toast.error("Vui lòng nhập tên genome");
+    return;
+  }
+
+  genomeStatusCheckingLoading.value = true;
+  genomeStatusCheckError.value = "";
+  genomeStatusCheckResult.value = null;
+
+  try {
+    const userId = UID.value || 0;
+    const response = await getGenomeStatus(selectedSpeciesOption.value, userId);
+    
+    genomeStatusCheckResult.value = {
+      status: response.status,
+      log: response.log,
+      gw_state: response.gw_state
+    };
+
+    if (response.status === "success" || response.status === "successful") {
+      toast.success(`Genome "${selectedSpeciesOption.value}" is ready!`);
+    } else if (response.status === "not_found") {
+      genomeStatusCheckError.value = "Genome not found.";
+      genomeStatusModal.value = true;
+      toast.error("Genome not found. Please check the genome name and try again.");
+    } else {
+      genomeStatusModal.value = true;
+      toast.warning("Genome is being processed. Please monitor the progress.");
+    }
+  } catch (error: any) {
+    console.error("Error checking genome status:", error);
+    genomeStatusCheckError.value = `Error: ${error.message}`;
+    genomeStatusModal.value = true;
+    toast.error("Error checking genome status");
+  } finally {
+    genomeStatusCheckingLoading.value = false;
+  }
+}
+
+async function proceedWithSearch() {
+  if (pam.value === "custom") {
+    const x = customPam.value;
+    if (!x) {
+      toast.error("Please enter a custom PAM sequence");
+      return;
+    }
+    if (x.length < 3 || x.length > 8) {
+      toast.error("Chua support custom pam co do dai > 8");
+      return;
+    }
+    const iupacRegex = /^[ACGTRYKMSWBDHVN]+$/i;
+    if (!iupacRegex.test(x)) {
+      toast.error("ko đúng định dnag");
+      return;
+    }
+    pam.value = customPam.value;
+  }
+
+  let x = -1;
+  if (offTargetMethod.value === "mismatch-protospacer") {
+    offTargetMethod.value = 0;
+    x = protospacerMismatch.value;
+  } else {
+    offTargetMethod.value = 1;
+    x = seedMismatch.value;
+  }
+
+  const primerCS = usePrimerConfigStore();
+
+  try {
+    data.value = await getDNAfromGeneName(
+      sgRNA_len.value,
+      dnaSeq.value,
+      selectedSpeciesOption.value,
+      targetRegion.value,
+      generalFlank.value,
+      isoformUnion.value,
+      promoterLeft.value,
+      promoterRight.value,
+      mingc.value,
+      maxgc.value,
+      scaffoldSeq.value,
+      pam.value,
+      requi5.value,
+      offTargetMethod.value,
+      x,
+      primerCS.min_product_size,
+      primerCS.max_product_size,
+      primerCS.min_primer_size,
+      primerCS.max_primer_size,
+      primerCS.optimal_primer_size,
+      primerCS.min_tm,
+      primerCS.max_tm,
+      primerCS.optimal_tm
+    );
+    console.log(data.value);
+    task_id.value = data.value.task_id;
+    console.log(data.value.first);
+    genomeStatusModal.value = false; // Close modal on success
+    router.push({ name: "result", params: { id: data.value.first } });
+  } catch (error: any) {
+    console.error("Lỗi:", error);
+    router.push({
+      name: "error",
+      state: {
+        errorStatus: error.response?.status || 500,
+        errorDetail:
+          error.response?.data?.detail || "An unknown error occurred"
+      }
+    });
+  }
+}
+
+function goToTracker() {
+  router.push({
+    name: "track-genome",
+    query: { genome: selectedSpeciesOption.value }
+  });
+}
 </script>
 
 <template>
@@ -229,6 +411,39 @@ function resetSetting() {
             >
               {{ freeMode ? 'Custom' : 'Reference' }}
             </button>
+
+            <button
+              v-if="freeMode && selectedSpeciesOption"
+              type="button"
+              @click="checkGenomeQuick"
+              :disabled="inlineGenomeCheckLoading"
+              class="check-genome-btn"
+              :title="inlineGenomeCheckLoading ? 'Checking...' : 'Check if genome exists'"
+            >
+              {{ inlineGenomeCheckLoading ? 'Checking...' : 'Check' }}
+            </button>
+          </div>
+
+          <!-- Inline Genome Check Result -->
+          <div v-if="freeMode && (inlineGenomeCheckResult || inlineGenomeCheckError)" class="genome-check-result">
+            <div v-if="inlineGenomeCheckLoading" class="check-loading">
+              <span class="spinner"></span>
+              Checking genome...
+            </div>
+            <div v-else-if="inlineGenomeCheckError" class="check-error">
+              <div class="error-details">
+                <span class="status">{{ selectedSpeciesOption }} - {{ inlineGenomeCheckError }}</span>
+              </div>
+            </div>
+            <div v-else-if="inlineGenomeCheckResult" class="check-success">
+              <span v-if="inlineGenomeCheckResult.status === 'successful' || inlineGenomeCheckResult.status === 'success'" class="success-icon">✓</span>
+              <span v-else class="warning-icon">Loading...</span>
+              <div class="success-details">
+                <span class="genome-name">{{ selectedSpeciesOption }}</span>
+                <span class="status-badge" :class="inlineGenomeCheckResult.status">{{ inlineGenomeCheckResult.status }}</span>
+                <span v-if="inlineGenomeCheckResult.log" class="status-log">{{ inlineGenomeCheckResult.log }}</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -780,5 +995,358 @@ function resetSetting() {
 
 .mode-toggle-btn:hover {
   background: #ff9100;
+}
+
+.check-genome-btn {
+  padding: 10px 18px;
+  border: 2px solid #f39c12;
+  border-radius: 8px;
+  background: white;
+  color: #f39c12;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.check-genome-btn:hover:not(:disabled) {
+  background: #f39c12;
+  color: white;
+}
+
+.check-genome-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Genome Check Result Styles */
+.genome-check-result {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f5f5f5;
+  border-left: 4px solid #606C38;
+}
+
+.check-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f39c12;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #f39c12;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.check-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+}
+
+.check-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+}
+
+.success-icon {
+  color: #2ecc71;
+  font-size: 20px;
+  font-weight: bold;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warning-icon {
+  color: #f39c12;
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+
+.success-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.error-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.genome-name {
+  font-weight: 600;
+  color: #283618;
+  font-size: 14px;
+}
+
+.status {
+  color: #e74c3c;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.status-badge.successful,
+.status-badge.success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.status-badge.processing,
+.status-badge.pending,
+.status-badge.bowtie_indexing,
+.status-badge.calculating-index_processing {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeebf;
+}
+
+.status-badge.failed,
+.status-badge.no_result {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.status-log {
+  color: #666;
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal-header {
+  padding: 24px;
+  border-bottom: 2px solid #606C38;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #283618;
+  font-weight: 700;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 28px;
+  color: #606C38;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.close-btn:hover {
+  color: #283618;
+}
+
+.modal-body {
+  padding: 24px;
+  text-align: center;
+}
+
+.modal-body.error {
+  background: #ffebee;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f0f0f0;
+  border-top-color: #606C38;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+.error-message {
+  color: #d32f2f;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.status-info {
+  background: #f9f9f9;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e0e0e0;
+  font-size: 14px;
+}
+
+.status-row:last-child {
+  border-bottom: none;
+}
+
+.status-row .label {
+  font-weight: 700;
+  color: #606C38;
+}
+
+.status-row .value {
+  color: #333;
+  word-break: break-word;
+  max-width: 60%;
+  text-align: right;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.status-badge.success {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-badge.processing {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  flex-direction: column;
+}
+
+.btn-action {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.btn-proceed {
+  background: #4CAF50;
+  color: white;
+}
+
+.btn-proceed:hover {
+  background: #45a049;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.btn-tracker {
+  background: #2196F3;
+  color: white;
+}
+
+.btn-tracker:hover {
+  background: #0b7dda;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+}
+
+.btn-close {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.btn-close:hover {
+  background: #bdbdbd;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 </style>

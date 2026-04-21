@@ -24,6 +24,9 @@
         <li class="menu-item">
           <router-link to="/help" class="menu-link">Help</router-link>
         </li>
+        <li class="menu-item">
+          <router-link to="/track-genome" class="menu-link">Track Genome</router-link>
+        </li>
       </ul>
     </div>
   </nav>
