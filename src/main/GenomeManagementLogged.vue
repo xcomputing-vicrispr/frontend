@@ -58,23 +58,27 @@
           <thead>
             <tr>
               <th>ID</th>
+              <th>Display ID</th>
               <th>Name</th>
               <th>Size</th>
               <th>Status</th>
-              <th>ID</th>
+              <th>Dedup</th>
               <th>More</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in filteredData" :key="item.id">
               <td class="name-cell">{{ item.id }}</td>
+              <td class="name-cell" style="font-size: 11px; font-family: monospace;">{{ item.display_id || '-' }}</td>
               <td class="name-cell">{{ item.gname }}</td>
               <td class="name-cell">{{ item.kbstorage }} MB</td>
               <td class="name-cell">
                 {{ item.status }}<span v-if="item.log">, {{ item.log }}</span>
               </td>
               <td class="name-cell">
-                {{ item.upload_id }}
+                <span v-if="item.fasta_shared" class="status-badge status-completed" title="Files are shared with another genome">Shared</span>
+                <span v-else-if="item.status === 'success'" class="status-badge status-processing">Unique</span>
+                <span v-else>-</span>
               </td>
               <!-- <td>
                 <div class="action-buttons">
@@ -182,7 +186,9 @@ onMounted(async () => {
       log: item.log || '',
       task_queue_id: item.task_queue_id || '',
       gw_state: item.gw_state || 'unknown',
-      upload_id: item.upload_id || -1
+      upload_id: item.upload_id || -1,
+      display_id: item.id_for_user_display || '',
+      fasta_shared: item.id_use_for_us_fasta ? true : false,
     }))
   } catch (e) {
     console.error('loi roi loi roi', e)

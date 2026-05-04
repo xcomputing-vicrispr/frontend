@@ -73,7 +73,7 @@ onMounted(async () => {
   queue_task_id.value = headerData['queue_task_id']
   logQuery.value = headerData['log']
 
-  const twobitfile = headerData['spec'] + ".2bit"
+  const twobitfile = headerData['spec'].split(":")[1] + ".2bit"
   
   console.log(status.value)
   console.log(mn.value)
@@ -145,6 +145,8 @@ onMounted(async () => {
       mn.value = Math.max(1, mnn - 1000)
       const res = await getFastaData(twobitfile, loca, Math.max(1, mnn - 1000), mx + 1000);
       full_template.value = res.real_seq
+
+      console.log(twobitfile)
 
 
       console.log(mn.value)

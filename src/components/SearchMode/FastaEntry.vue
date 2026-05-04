@@ -1,34 +1,27 @@
 <script setup lang="ts">
 import {ref, onMounted, computed} from "vue";
-import {getData, getDNAfromGeneName, getSeq, getDNAfromFasta} from "../../api/api.ts";
+import {getData, getDNAfromFasta, getGenomeStatus} from "../../api/api.ts";
 import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
-import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar'
+import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
 import {toast} from "vue3-toastify";
-
-
-const UID = ref<number | null>(null)
-const auth = useAuthStore()
-
-
 
 const generalSetting = ref(false);
 const enzimSetting = ref(false);
 const primerSetting = ref(false);
 const advanceSearch = ref(false);
 
-const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
-
 //general setting
 const sgRNA_len = ref(20)
-const targetRegion = ref("exon");
+const targetRegion = ref("CDS");
 const promoterLeft = ref(200);
 const promoterRight = ref(200);
 const isoformUnion = ref("yes");
-const generalFlank = ref("no");
+const generalFlank = ref(0);
 const mingc = ref(10);
 const maxgc = ref(90);
+const scaffoldSeq = ref("GUUUUAGAGCUAGAAAUAGCAAGUUAAAAUAAGGCUAGUCCGUUAUCAACUUGAAAAAGUGGCACCGAGUCGGUGCUUUU");
 
 //enzim setting
 const customPam = ref("");
@@ -38,33 +31,32 @@ const protospacerMismatch = ref(3);
 const seedMismatch = ref(0);
 const requi5 = ref("none");
 
-
-const message = ref("");
 const dnaSeq = ref("");
 const nmdList = ref("");
 const uList = ref("");
-const dnaBE = ref("default");
 const task_id = ref("");
-const chrstart = ref(0);
-const chrstop = ref(1);
-const cnt = ref(0);
 
 const taskStore = useTaskStore()
+const UID = ref<number>(0)
 
 const list = ref([])
 const router = useRouter()
 const data = ref(null)
+const freeMode = ref(false)
 
-const customPAM = computed(() => {
-  return pam.value === 'custom' ? customPAM.value : pam.value
-})
+// Genome status checking
+const genomeStatusModal = ref(false);
+const genomeStatusCheckingLoading = ref(false);
+const genomeStatusCheckResult = ref<{status: string; log: string; gw_state: string} | null>(null);
+const genomeStatusCheckError = ref("");
+
+// Inline genome check for custom mode
+const inlineGenomeCheckLoading = ref(false);
+const inlineGenomeCheckResult = ref<{status: string; log: string; gw_state: string} | null>(null);
+const inlineGenomeCheckError = ref("");
 
 onMounted(async () => {
-  let xx = { id: "0" };
-
-  console.log(auth.token)
   UID.value = 0
-  console.log("Type of xx.id:", typeof xx.id);
   let x = await getData(String(0));
   nmdList.value = x.first;
   uList.value = x.users;
@@ -75,8 +67,6 @@ onMounted(async () => {
       gname: `nmd_${UID.value}_${item.gname}` 
     }));
   }
-
-
 });
 
 
@@ -88,7 +78,7 @@ const validateFasta = (fastaString) => {
     const lines = fastaString.trim().split('\n');
     
     if (!lines[0].startsWith('>')) {
-        return { valid: false, message: "Not valid fasta entry, need ">" before DNA sequences" };
+        return { valid: false, message: "Not valid fasta entry, need \">\" before DNA sequences" };
     }
 
     if (lines.length < 2 || lines[1].trim() === "") {
@@ -105,13 +95,31 @@ const validateFasta = (fastaString) => {
 };
 
 const handleFastaEntrySubmit = async () => {
-  console.log(dnaSeq.value)
 
   const check = validateFasta(dnaSeq.value);
     
   if (!check.valid) {
       toast.error(check.message);
       return; 
+  }
+
+  if (!selectedSpeciesOption.value) {
+    toast.error("Please choose your genome");
+    return;
+  }
+
+  if (freeMode.value) {
+    try {
+      const userId = 0;
+      const response = await getGenomeStatus(selectedSpeciesOption.value, userId);
+      if (response.status !== "success" && response.status !== "successful") {
+        toast.error(`Genome "${selectedSpeciesOption.value}" is not ready. Please check tracker.`);
+        return; 
+      }
+    } catch (error) {
+      toast.error("Failed to verify genome status.");
+      return;
+    }
   }
 
   if (pam.value === "custom") {
@@ -135,7 +143,6 @@ const handleFastaEntrySubmit = async () => {
   if (offTargetMethod.value === "mismatch-protospacer") {
     offTargetMethod.value = 0, x = protospacerMismatch.value
   } else offTargetMethod.value = 1, x = seedMismatch.value
-  console.log(111212)
 
 
     const primerCS = usePrimerConfigStore()
@@ -148,9 +155,7 @@ const handleFastaEntrySubmit = async () => {
     primerCS.min_primer_size, primerCS.max_primer_size, primerCS.optimal_primer_size, 
     primerCS.min_tm, primerCS.max_tm, primerCS.optimal_tm
   );
-  console.log(data.value)
   task_id.value = data.value.task_id
-  console.log(data.value.first)
   router.push({ name: 'result', params: { id: data.value.first } })
   }   catch (error: any) {
     console.error("Lỗi:", error);
@@ -164,9 +169,34 @@ const handleFastaEntrySubmit = async () => {
 }
 }
 
-function reformat(filename: string): string {
-  filename = filename.charAt(3).toUpperCase() + "." + filename.slice(4);
-  return filename;
+async function checkGenomeQuick() {
+  if (!selectedSpeciesOption.value) {
+    toast.error("Please enter a genome name to check");
+    return;
+  }
+  inlineGenomeCheckLoading.value = true;
+  inlineGenomeCheckError.value = "";
+  inlineGenomeCheckResult.value = null;
+  try {
+    const userId = 0;
+    const response = await getGenomeStatus(selectedSpeciesOption.value, userId);
+    inlineGenomeCheckResult.value = {
+      status: response.status,
+      log: response.log,
+      gw_state: response.gw_state
+    };
+    if (response.status === "not_found") {
+      inlineGenomeCheckError.value = "Genome not found";
+      toast.error("Genome not found");
+    } else {
+      toast.success("Genome exists!");
+    }
+  } catch (error: any) {
+    inlineGenomeCheckError.value = error.message || "Error checking genome status";
+    toast.error("Error checking genome status");
+  } finally {
+    inlineGenomeCheckLoading.value = false;
+  }
 }
 
 function showSetting(type) {
@@ -215,44 +245,76 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
           <p class="input-hint">Fasta entry here</p>
         </div>
 
-<div class="input-group">
+        <!-- Genome Selection -->
+        <div class="input-group">
           <label class="input-label">Genome</label>
-          <div class="select-wrapper">
-            <select v-model="selectedSpeciesOption" class="form-select">
+          <div style="display: flex; gap: 8px; align-items: center;">
+            
+            <div v-if="!freeMode" class="select-wrapper" style="flex: 1;">
+              <select v-model="selectedSpeciesOption" class="form-select">
+                <option value="" disabled hidden>Choose your genome</option>
+                <optgroup label="Your Genome">
+                  <option v-for="item in nmdList" :key="item.gname" :value="item.gname">
+                    {{ item.gname.split('_').slice(-1)[0] }}
+                  </option>
+                </optgroup>
+                <optgroup label="General Genome">
+                  <option value="hg38">Homo sapiens (hg38)</option>
+                </optgroup>
+              </select>
+            </div>
 
-              <!-- Placeholder -->
-              <option value="" disabled hidden>
-                Choose your genome
-              </option>
+            <input
+              v-else
+              v-model="selectedSpeciesOption"
+              class="main-input"
+              style="flex: 1;"
+              placeholder="Type genome name..."
+            />
 
-              <optgroup label="Your Genome">
-                <!-- Chưa login -->
-                <option
-                  v-if="UID === '0'"
-                  value=""
-                  disabled
-                >
-                 Log in to upload your customize
-                </option>
+            <button
+              type="button"
+              @click="freeMode ? (freeMode = false, selectedSpeciesOption = 'hg38') : (freeMode = true, selectedSpeciesOption = '')"
+              class="mode-toggle-btn"
+              :title="freeMode ? 'Switch to select mode' : 'Switch to free input mode'"
+            >
+              {{ freeMode ? 'Custom' : 'Reference' }}
+            </button>
 
-                <!-- Đã login -->
-                <option
-                  v-else
-                  v-for="item in nmdList"
-                  :key="item.gname"
-                  :value="item.gname"
-                >
-                  {{ item.gname.split('_').slice(-1)[0] }}
-                </option>
-              </optgroup>
+            <button
+              v-if="freeMode && selectedSpeciesOption"
+              type="button"
+              @click="checkGenomeQuick"
+              :disabled="inlineGenomeCheckLoading"
+              class="check-genome-btn"
+              :title="inlineGenomeCheckLoading ? 'Checking...' : 'Check if genome exists'"
+            >
+              {{ inlineGenomeCheckLoading ? 'Checking...' : 'Check' }}
+            </button>
+          </div>
 
-              <!-- =====================GENERAL GENOME===================== -->
-              <optgroup label="General Genome">
-                <option value="hg38">Homo sapiens (hg38)</option>
-              </optgroup>
-                    </select>
-                  </div>
-                </div>
+          <!-- Inline Genome Check Result -->
+          <div v-if="freeMode && (inlineGenomeCheckResult || inlineGenomeCheckError)" class="genome-check-result">
+            <div v-if="inlineGenomeCheckLoading" class="check-loading">
+              <span class="spinner"></span>
+              Checking genome...
+            </div>
+            <div v-else-if="inlineGenomeCheckError" class="check-error">
+              <div class="error-details">
+                <span class="status">{{ selectedSpeciesOption }} - {{ inlineGenomeCheckError }}</span>
+              </div>
+            </div>
+            <div v-else-if="inlineGenomeCheckResult" class="check-success">
+              <span v-if="inlineGenomeCheckResult.status === 'successful' || inlineGenomeCheckResult.status === 'success'" class="success-icon">✓</span>
+              <span v-else class="warning-icon">Loading...</span>
+              <div class="success-details">
+                <span class="genome-name">{{ selectedSpeciesOption }}</span>
+                <span class="status-badge" :class="inlineGenomeCheckResult.status">{{ inlineGenomeCheckResult.status }}</span>
+                <span v-if="inlineGenomeCheckResult.log" class="status-log">{{ inlineGenomeCheckResult.log }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
 
         <div class="input-group">
@@ -308,6 +370,28 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
       <!-- Settings Content -->
       <div class="settings-content">
         <div v-if="advanceSearch" class="settings-panel">
+          
+          <div class="setting-group">            
+            <div v-if="targetRegion === 'promoter'" class="promoter-inputs">
+              <input type="number" v-model="promoterLeft" class="number-input" placeholder="Left"/>
+              <input type="number" v-model="promoterRight" class="number-input" placeholder="Right"/>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3 class="setting-title">Restrict targeting</h3>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" :value=1 v-model="generalFlank" class="radio-input" />
+                <span class="radio-text">Include Flanking regions</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" :value=0 v-model="generalFlank" class="radio-input" />
+                <span class="radio-text">No include Flanking regions</span>
+              </label>
+            </div>
+          </div>
+
           <div class="setting-group">
             <h3 class="setting-title">DNA BE</h3>
             <div class="gc-content">
@@ -320,6 +404,7 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
               </div>
             </div>
           </div>
+          
           <div class="setting-group">
             <h4 class="subsetting-title">Off-target using bowtie</h4>
             <div class="radio-group">
@@ -727,5 +812,167 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
   .submit-btn {
     width: 100%;
   }
+}
+
+.mode-toggle-btn {
+  padding: 10px 14px;
+  border: 2px solid #DDA15E;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mode-toggle-btn:hover {
+  background: #ff9100;
+}
+
+.check-genome-btn {
+  padding: 10px 18px;
+  border: 2px solid #f39c12;
+  border-radius: 8px;
+  background: white;
+  color: #f39c12;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.check-genome-btn:hover:not(:disabled) {
+  background: #f39c12;
+  color: white;
+}
+
+.check-genome-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Genome Check Result Styles */
+.genome-check-result {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f5f5f5;
+  border-left: 4px solid #606C38;
+}
+
+.check-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f39c12;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #f39c12;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.check-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+}
+
+.check-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+}
+
+.success-icon {
+  color: #2ecc71;
+  font-size: 20px;
+  font-weight: bold;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warning-icon {
+  color: #f39c12;
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+
+.success-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.error-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.genome-name {
+  font-weight: 600;
+  color: #283618;
+  font-size: 14px;
+}
+
+.status {
+  color: #e74c3c;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.status-badge.successful,
+.status-badge.success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.status-badge.processing,
+.status-badge.pending,
+.status-badge.bowtie_indexing,
+.status-badge.calculating-index_processing {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeebf;
+}
+
+.status-badge.failed,
+.status-badge.no_result {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.status-log {
+  color: #666;
+  font-size: 12px;
+  font-style: italic;
 }
 </style>

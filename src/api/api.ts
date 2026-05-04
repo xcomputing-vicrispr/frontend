@@ -308,13 +308,14 @@ export const submitSendMail = async (name: string, maillist: string[]) => {
 //     }
 // };
 
-export const createDataForNonModel = async (session_id: string, user_id: number, fasta_file_name: string, annotation_file_name: string) => {
+export const createDataForNonModel = async (session_id: string, user_id: number, fasta_file_name: string, annotation_file_name: string, display_id: string) => {
     try {
       const res = await axios.post(`${API_URL}/non_model/createDataForNonModel`, {
       session_id: session_id,
       user_id: user_id,
       fasta_file_name: fasta_file_name,
-      annotation_file_name: annotation_file_name
+      annotation_file_name: annotation_file_name,
+      display_id: display_id
     });
       return res.data;
     } catch (e: any) {
@@ -475,6 +476,16 @@ export const runFaissPipeline = async (owner_id: number, genome_name: string, pa
 
 export const getGenomeStatus = async (genomeName: string, ownerId: number) => {
   const response = await axios.get(`${API_URL}/non_model/genome-status/${genomeName}/${ownerId}`);
+  return response.data;
+};
+
+export const getTaskHistory = async (displayId: string) => {
+  const response = await axios.get(`${API_URL}/api/getTaskHistory/${displayId}`);
+  return response.data;
+};
+
+export const getGenomeMetadata = async (displayId: string) => {
+  const response = await axios.get(`${API_URL}/non_model/getGenomeMetadata/${displayId}`);
   return response.data;
 };
 

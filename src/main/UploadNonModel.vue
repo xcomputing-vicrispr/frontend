@@ -79,17 +79,17 @@ const handleFastaChange = async (e: Event) => {
     return
   }
 
-  const checkDup = checkDuplicateName(fastaFile.value.name.split('.')[0])
-  if (checkDup) {
-    toast.error("The genome you uploaded has a name that conflicts with one you already have")
-    if (fastaInputRef.value) {
-      fastaInputRef.value.value = ''
-    }
-    fastaFile.value = null
-    fastaSize.value = null
-    fastaProgress.value = 0
-    return
-  }
+  // const checkDup = checkDuplicateName(fastaFile.value.name.split('.')[0])
+  // if (checkDup) {
+  //   toast.error("The genome you uploaded has a name that conflicts with one you already have")
+  //   if (fastaInputRef.value) {
+  //     fastaInputRef.value.value = ''
+  //   }
+  //   fastaFile.value = null
+  //   fastaSize.value = null
+  //   fastaProgress.value = 0
+  //   return
+  // }
 
   try {
     fastaUploaded.value = false
@@ -132,17 +132,17 @@ const handleAnnoChange = async (e: Event) => {
     return
   }
 
-  const checkDup = checkDuplicateName(annotationFile.value.name.split('.')[0])
-  if (checkDup) {  
-    toast.error("The genome you uploaded has a name that conflicts with one you already have")
+  // const checkDup = checkDuplicateName(annotationFile.value.name.split('.')[0])
+  // if (checkDup) {  
+  //   toast.error("The genome you uploaded has a name that conflicts with one you already have")
 
-    if (annotationInputRef.value) {
-      annotationInputRef.value.value = ''
-    }
-    annotationFile.value = null
-    annotationSize.value = null  
-    return
-  }
+  //   if (annotationInputRef.value) {
+  //     annotationInputRef.value.value = ''
+  //   }
+  //   annotationFile.value = null
+  //   annotationSize.value = null  
+  //   return
+  // }
 
   try {
     annoUploaded.value = false
@@ -167,9 +167,9 @@ const handleAnnoChange = async (e: Event) => {
   }
 }
 
-const SetUpFileCanThiet = async (id: number) => {
+const SetUpFileCanThiet = async (id: number, display_id: string) => {
   try {
-    await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name);
+    await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name, display_id);
     toast.success("Successfully upload, please wait some minutes to processing");
   } catch (err: any) {
     toast.error(`fail: ${err.message}`);
@@ -219,7 +219,7 @@ const handleUploadProcess = async () => {
   hasSubmitted.value = true;
   try {
     const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], 0, fastaFile.value.size, "pending", "");
-    SetUpFileCanThiet(0);
+    SetUpFileCanThiet(0, addDB.display_id);
     console.timeEnd("handleUploadProcess");
     router.push({ name: 'genome_management'})
   } catch (error: any) {
