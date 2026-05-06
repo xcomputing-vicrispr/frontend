@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { getTaskHistory, getGenomeMetadata } from '../api/api';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { toast } from 'vue3-toastify';
 
 const router = useRouter();
+const route = useRoute();
 
 // Input and Search state
 const displayID_input = ref('');
@@ -15,24 +16,91 @@ const hasSearched = ref(false);
 const genomeMetadata = ref<any>(null);
 const taskHistory = ref<any[]>([]);
 
-const handleSearch = async () => {
-  if (!displayID_input.value.trim()) {
-    toast.error('Vui lòng nhập Genome Display ID');
+// Polling state
+let pollingTimer: ReturnType<typeof setInterval> | null = null;
+
+const TERMINAL_STATES = ['success', 'failed', 'cancelled', 'error', 'no_result'];
+
+const isTerminalStatus = (status: string): boolean => {
+  return TERMINAL_STATES.includes(status?.toLowerCase() || '');
+};
+
+const needsPolling = computed(() => {
+  // Poll if genome status is not terminal
+  if (genomeMetadata.value && !isTerminalStatus(genomeMetadata.value.status)) {
+    return true;
+  }
+  // Poll if any task is still processing
+  return taskHistory.value.some(t => !isTerminalStatus(t.status));
+});
+
+const startPolling = () => {
+  stopPolling();
+  if (!needsPolling.value) return;
+
+  pollingTimer = setInterval(async () => {
+    if (!displayID_input.value.trim()) return;
+
+    try {
+      const searchID = displayID_input.value.trim();
+
+      // Refresh genome metadata
+      try {
+        const meta = await getGenomeMetadata(searchID);
+        genomeMetadata.value = meta;
+      } catch (e) {
+        // Genome may have been deleted
+      }
+
+      // Refresh task history
+      try {
+        const history = await getTaskHistory(searchID);
+        taskHistory.value = history;
+      } catch (e) {
+        // Silently fail on poll
+      }
+
+      // Stop polling if everything is terminal
+      if (!needsPolling.value) {
+        stopPolling();
+      }
+    } catch (e) {
+      // Silently fail on poll
+    }
+  }, 10000);
+};
+
+const stopPolling = () => {
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
+};
+
+const handleSearch = async (searchID?: string) => {
+  const id = searchID || displayID_input.value.trim();
+  if (!id) {
+    toast.error('Please enter Genome Display ID');
     return;
   }
 
-  const searchID = displayID_input.value.trim();
+  displayID_input.value = id;
   isSearching.value = true;
   hasSearched.value = true;
 
+  // Update URL to include the id_display (browser history)
+  if (route.params.id_display !== id) {
+    router.replace({ name: 'genome-tracking', params: { id_display: id } });
+  }
+
   try {
     // 1. Fetch History
-    const history = await getTaskHistory(searchID);
+    const history = await getTaskHistory(id);
     taskHistory.value = history;
 
     // 2. Fetch Genome Metadata
     try {
-      const meta = await getGenomeMetadata(searchID);
+      const meta = await getGenomeMetadata(id);
       genomeMetadata.value = meta;
     } catch (e) {
       console.warn('Could not fetch genome metadata:', e);
@@ -42,6 +110,9 @@ const handleSearch = async () => {
     if (history.length === 0 && !genomeMetadata.value) {
       toast.info('No history found for this ID');
     }
+
+    // Start polling if needed
+    startPolling();
   } catch (error: any) {
     console.error('Error fetching tracker data:', error);
     toast.error('Error occurred while fetching tracker data');
@@ -54,7 +125,15 @@ const getStatusClass = (status: string) => {
   const s = status?.toLowerCase() || '';
   if (s.includes('success')) return 'status-success';
   if (s.includes('fail') || s.includes('error')) return 'status-failed';
+  if (s.includes('cancel')) return 'status-failed';
   return 'status-processing';
+};
+
+const getGenomeStatusClass = (status: string) => {
+  const s = status?.toLowerCase() || '';
+  if (s === 'success') return 'genome-status-success';
+  if (s.includes('fail') || s.includes('error') || s.includes('cancel')) return 'genome-status-failed';
+  return 'genome-status-processing';
 };
 
 const formatTime = (timestamp: string) => {
@@ -70,15 +149,31 @@ const formatTime = (timestamp: string) => {
 };
 
 const handleReset = () => {
+  stopPolling();
   hasSearched.value = false;
   displayID_input.value = '';
   taskHistory.value = [];
   genomeMetadata.value = null;
+  router.replace({ name: 'genome-tracking' });
 };
 
 const viewResult = (queryId: string) => {
   router.push({ name: 'result', params: { id: queryId } });
 };
+
+// On mount: check URL param and auto-search
+onMounted(() => {
+  const paramId = route.params.id_display as string;
+  if (paramId) {
+    displayID_input.value = paramId;
+    handleSearch(paramId);
+  }
+});
+
+// Cleanup polling on unmount
+onUnmounted(() => {
+  stopPolling();
+});
 
 </script>
 
@@ -86,7 +181,7 @@ const viewResult = (queryId: string) => {
   <div class="tracker-container">
     <div class="tracker-header">
       <h1 class="tracker-title">Genome Tracker</h1>
-      <p class="tracker-subtitle">Track genome by ID</p>
+      <p class="tracker-subtitle">Track genome processing status and task history</p>
     </div>
 
     <!-- Search Section -->
@@ -98,15 +193,15 @@ const viewResult = (queryId: string) => {
             v-model="displayID_input"
             class="tracker-input"
             placeholder="Type ID (UUID) to track..."
-            @keyup.enter="handleSearch"
+            @keyup.enter="handleSearch()"
             :disabled="isSearching"
           />
-          <button @click="handleSearch" class="search-btn" :disabled="isSearching">
+          <button @click="handleSearch()" class="search-btn" :disabled="isSearching">
             {{ isSearching ? 'Finding...' : 'Query' }}
           </button>
         </div>
         <p class="input-hint">
-          Type your genome's Display ID to see its task history. This helps you track all tasks associated with that genome, including query types, timestamps, and results.
+          Type your genome's Display ID to see its processing status and task history.
         </p>
       </div>
     </div>
@@ -114,26 +209,37 @@ const viewResult = (queryId: string) => {
     <!-- Results Section -->
     <div v-if="hasSearched && !isSearching" class="results-container">
       
-      <!-- Metadata Header -->
+      <!-- Genome Status Card -->
       <div class="metadata-card">
         <div class="metadata-header">
           <div class="header-main">
              <div>
                <h2 class="display-id-title">{{ displayID_input }}</h2>
                <p v-if="genomeMetadata" class="genome-subtitle">
-                 {{ genomeMetadata.gname }} | {{ (genomeMetadata.kbstorage / 1024).toFixed(2) }} KB
+                 {{ genomeMetadata.gname }} | {{ (genomeMetadata.kbstorage / 1024 / 1024).toFixed(2) }} MB
                </p>
                <p v-else class="genome-subtitle">System Task Log</p>
              </div>
           </div>
-          <button @click="handleReset" class="reset-btn">Search Different ID</button>
+          <div class="header-actions">
+            <div v-if="genomeMetadata" :class="['genome-status-pill', getGenomeStatusClass(genomeMetadata.status)]">
+              <span class="status-dot"></span>
+              {{ genomeMetadata.status }}
+            </div>
+            <button @click="handleReset" class="reset-btn">Search Different ID</button>
+          </div>
+        </div>
+        <!-- Polling indicator -->
+        <div v-if="needsPolling" class="polling-indicator">
+          <span class="polling-dot"></span>
+          Auto-refreshing every 10 seconds...
         </div>
       </div>
 
       <!-- Task Timeline Table -->
       <div class="timeline-card">
         <div class="table-header">
-          <h3>History</h3>
+          <h3>Task History</h3>
           <span class="task-count">{{ taskHistory.length }} tasks</span>
         </div>
         
@@ -311,15 +417,10 @@ const viewResult = (queryId: string) => {
   gap: 20px;
 }
 
-.genome-icon {
-  font-size: 40px;
-  background: #f0f4ff;
-  width: 70px;
-  height: 70px;
+.header-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 16px;
+  gap: 16px;
 }
 
 .display-id-title {
@@ -333,6 +434,69 @@ const viewResult = (queryId: string) => {
   color: #6c757d;
   margin: 4px 0 0 0;
   font-weight: 500;
+}
+
+/* Genome status pill */
+.genome-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.genome-status-success {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+
+.genome-status-failed {
+  background: #fff5f5;
+  color: #c92a2a;
+}
+
+.genome-status-processing {
+  background: #fff9db;
+  color: #e67700;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.genome-status-processing .status-dot {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Polling indicator */
+.polling-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f3f5;
+  font-size: 13px;
+  color: #6c757d;
+}
+
+.polling-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e67700;
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
 .reset-btn {
@@ -489,6 +653,7 @@ const viewResult = (queryId: string) => {
 
 @media (max-width: 768px) {
   .metadata-header { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .header-actions { flex-direction: column; align-items: flex-start; width: 100%; }
   .reset-btn { width: 100%; }
 }
 </style>

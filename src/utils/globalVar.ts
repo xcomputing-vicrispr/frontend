@@ -90,25 +90,4 @@ export const usePrimerConfigStore = defineStore('primerConfig', {
     }
   }
 })
-
-
-export const useAuthStore = defineStore('auth', {
-  state: () => ({
-    token: localStorage.getItem('token') || null,
-    user: null
-  }),
-  actions: {
-    setToken(t) {
-      this.token = t
-      localStorage.setItem('token', t)
-    },
-    logout() {
-      this.token = null
-      this.user = null
-      localStorage.removeItem('token')
-    }
-  },
-  getters: {
-    isLoggedIn: (state) => !!state.token
-  }
-})
+

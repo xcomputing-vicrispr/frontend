@@ -4,9 +4,8 @@ import {toast} from "vue3-toastify";
 import {createDataForNonModel, cleanTmp, API_URL} from "../api/api.ts";
 import { uploadChunk, mergeChunks, checkDuplicateFiles, addNewGenomeToDB, getAllGenomeForUser } from "../api/api";
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../utils/globalVar'
 
-const auth = useAuthStore()
+
 
 const fastaFile = ref<File | null>(null)
 const annotationFile = ref<File | null>(null)
@@ -221,7 +220,7 @@ const handleUploadProcess = async () => {
     const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], 0, fastaFile.value.size, "pending", "");
     SetUpFileCanThiet(0, addDB.display_id);
     console.timeEnd("handleUploadProcess");
-    router.push({ name: 'genome_management'})
+    router.push({ name: 'genome-tracking', params: { id_display: addDB.display_id } })
   } catch (error: any) {
     console.error("Lỗi:", error);
     router.push({

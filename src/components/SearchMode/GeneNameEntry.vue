@@ -4,7 +4,8 @@ import {getData, getDNAfromGeneName, getSeq, getGenomeStatus} from "../../api/ap
 import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
-import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
+import { useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
+
 import {toast} from "vue3-toastify";
 
 
@@ -12,8 +13,8 @@ const generalSetting = ref(false);
 const enzimSetting = ref(false);
 const primerSetting = ref(false);
 const advanceSearch = ref(false);
-const auth = useAuthStore()
 const freeMode = ref(false)
+
 
 // Genome status checking
 const genomeStatusModal = ref(false);
@@ -66,12 +67,9 @@ const UID = ref<number>(0)
 
 
 onMounted(async () => {
-  let xx = { id: "0" };
-  console.log(auth.token)
   UID.value = 0
-  console.log("Type of xx.id:", typeof xx.id); // <--- đây
-  console.log("Type of UID.value:", typeof UID.value); // <--- đây
   let x = await getData(String(UID.value));
+
   nmdList.value = x.first;
   uList.value = x.users;
   
@@ -385,10 +383,11 @@ function goToTracker() {
               <select v-model="selectedSpeciesOption" class="form-select">
                 <option value="" disabled hidden>Choose your genome</option>
                 <optgroup label="Your Genome">
-                  <option v-for="item in nmdList" :key="item.gname" :value="item.gname">
-                    {{ item.gname.split('_').slice(-1)[0] }}
+                  <option v-for="item in nmdList" :key="item.id_for_user_display" :value="item.id_for_user_display">
+                    {{ item.gname }}
                   </option>
                 </optgroup>
+
                 <optgroup label="General Genome">
                   <option value="hg38">Homo sapiens (hg38)</option>
                 </optgroup>

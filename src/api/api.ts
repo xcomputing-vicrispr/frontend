@@ -366,13 +366,7 @@ export const mergeChunks = async (SSID: string, id: number, fileId: string, file
   }
 };
 
-export const checkDuplicateFiles = async (user_id: number, filename: string) => {
-    const response = await axios.post(`${API_URL}/non_model/checkDuplicate`, {
-    user_id: user_id,
-    name: filename
-  });
-  return response.data.duplicate;
-}
+
 
 export const cleanTmp = async (session_id: string, owner_id: number, file_type: string, file_name: string) => {
     const response = await axios.post(`${API_URL}/non_model/cleanTmp`, {
@@ -385,22 +379,7 @@ export const cleanTmp = async (session_id: string, owner_id: number, file_type: 
 }
 
 
-export const logIn = async (username: string, password: string) => {
-    const response = await axios.post(`${API_URL}/auth/login`, {
-    username: username,
-    password: password
-  });
-  return response.data;
-}
 
-export const signUp = async (username: string, password: string, email: string) => {
-    const response = await axios.post(`${API_URL}/auth/signup`, {
-    username: username,
-    password: password,
-    email: email
-  });
-  return response.data;
-}
 
 
 export const addNewGenomeToDB = async (tabssid: string, gname: string, owner_id: number, kbstorage: number, status: string, log: string) => {
@@ -447,23 +426,38 @@ export const removeGenome = async (session_id: string, owner_id: number, gname: 
   return response.data;
 }
 
-export const buildFaissIndex = async (owner_id: number, genome_name: string, pam_seq: string, sgRNA_length: number) => {
-  const response = await axios.post(`${API_URL}/faiss/buildFaissIndex`, {
-    owner_id: owner_id,
-    genome_name: genome_name,
-    pam_seq: pam_seq,
-    sgRNA_length: sgRNA_length
-  });
+
+
+export const getTaskHistory = async (displayId: string) => {
+  const response = await axios.get(`${API_URL}/api/getTaskHistory/${displayId}`);
   return response.data;
+};
+
+export const checkDuplicateFiles = async (user_id: number, filename: string) => {
+    const response = await axios.post(`${API_URL}/non_model/checkDuplicate`, {
+    user_id: user_id,
+    name: filename
+  });
+  return response.data.duplicate;
 }
 
-export const runFaissPipeline = async (owner_id: number, genome_name: string, pam_seq: string, sgRNA_length: number,
+export const getGenomeStatus = async (displayId: string, ownerId: number) => {
+  const response = await axios.get(`${API_URL}/non_model/genome-status/${displayId}/${ownerId}`);
+  return response.data;
+};
+
+export const getGenomeMetadata = async (displayId: string) => {
+  const response = await axios.get(`${API_URL}/non_model/getGenomeMetadata/${displayId}`);
+  return response.data;
+};
+
+export const runFaissPipeline = async (
+  display_id: string, pam_seq: string, sgRNA_length: number,
   seed_length: number, hamming_distance: number, flank_before: number, flank_after: number, maillist: string[]
 ) => {
     const response = await axios.post(`${API_URL}/faiss/runFaissPipeline`, {
-    owner_id: owner_id,
-    genome_name: genome_name,
-    pam_seq: pam_seq,
+    display_id: display_id,
+    PAM: pam_seq,
     sgRNA_length: sgRNA_length,
     seed_length: seed_length,
     hamming_distance: hamming_distance,
@@ -473,20 +467,3 @@ export const runFaissPipeline = async (owner_id: number, genome_name: string, pa
     });
   return response.data;
 }
-
-export const getGenomeStatus = async (genomeName: string, ownerId: number) => {
-  const response = await axios.get(`${API_URL}/non_model/genome-status/${genomeName}/${ownerId}`);
-  return response.data;
-};
-
-export const getTaskHistory = async (displayId: string) => {
-  const response = await axios.get(`${API_URL}/api/getTaskHistory/${displayId}`);
-  return response.data;
-};
-
-export const getGenomeMetadata = async (displayId: string) => {
-  const response = await axios.get(`${API_URL}/non_model/getGenomeMetadata/${displayId}`);
-  return response.data;
-};
-
-

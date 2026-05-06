@@ -22,32 +22,28 @@
           <router-link to="/genome_management" class="menu-link">My genome</router-link>
         </li>
         <li class="menu-item">
-          <router-link to="/help" class="menu-link">Help</router-link>
+          <router-link to="/genome-wide" class="menu-link">Genome-Wide</router-link>
         </li>
         <li class="menu-item">
-          <router-link to="/track-genome" class="menu-link">Track Genome</router-link>
+          <router-link to="/genome-tracking" class="menu-link">Track Genome</router-link>
+        </li>
+        <li class="menu-item">
+          <router-link to="/help" class="menu-link">Help</router-link>
         </li>
       </ul>
     </div>
+
+
   </nav>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../utils/globalVar'
-import { ref, onMounted } from "vue"
+import { ref } from "vue"
 
-const auth = useAuthStore()
+
 const router = useRouter()
 
-onMounted(async () => {
-
-})
-
-const signout = async () => {
-  auth.logout()
-  router.push('/') 
-}
 </script>
 
 <style scoped>
@@ -88,18 +84,6 @@ const signout = async () => {
   margin: 0;
   letter-spacing: 0.8px;
   text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-}
-
-/* User greeting */
-.user-greeting {
-  width: 100%;
-  text-align: center;
-}
-
-.greeting-text {
-  font-size: 14px;
-  font-weight: 600;
-  color: #DDA15E;
 }
 
 /* Menu section */
@@ -147,47 +131,16 @@ const signout = async () => {
   border: 2px solid #FEFAE0;
 }
 
-/* Auth section ở cuối */
-.auth-section {
-  padding: 18px;
-  border-top: 2px solid #FEFAE0;
-  width: 100%;
-}
-
-.auth-btn {
-  display: block;
-  width: 100%;
-  padding: 13px 16px;
-  margin-bottom: 12px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 700;
+/* Genome-Wide button special style */
+.gw-link {
   cursor: pointer;
-  transition: all 0.3s ease;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  text-decoration: none;
-  text-align: center;
-  box-sizing: border-box;
-  background-color: transparent;
-  color: #DDA15E;
-  border: 2px solid #DDA15E;
+  background-color: rgba(221, 161, 94, 0.2);
+  border: 2px solid rgba(221, 161, 94, 0.4);
 }
 
-.auth-btn:hover {
+.gw-link:hover {
   background-color: #DDA15E;
   color: #283618;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(221, 161, 94, 0.4);
-}
-
-.auth-btn.router-link-active {
-  background-color: #BC6C25;
-  color: #FEFAE0;
   border: 2px solid #FEFAE0;
-}
-
-.auth-btn:last-child {
-  margin-bottom: 12px; 
 }
 </style>

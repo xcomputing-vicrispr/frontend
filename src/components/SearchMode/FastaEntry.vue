@@ -4,7 +4,8 @@ import {getData, getDNAfromFasta, getGenomeStatus} from "../../api/api.ts";
 import {selectedSpeciesOption} from "../../api/api.ts";
 import {useRouter} from "vue-router";
 import PrimerSettings from "../PrimerSettings.vue";
-import { useAuthStore, useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
+import { useTaskStore, usePrimerConfigStore } from '../../utils/globalVar';
+
 import {toast} from "vue3-toastify";
 
 const generalSetting = ref(false);
@@ -60,14 +61,8 @@ onMounted(async () => {
   let x = await getData(String(0));
   nmdList.value = x.first;
   uList.value = x.users;
-
-  if (UID.value !== "0") {
-    nmdList.value = x.first.map(item => ({
-      ...item,
-      gname: `nmd_${UID.value}_${item.gname}` 
-    }));
-  }
 });
+
 
 
 const validateFasta = (fastaString) => {
@@ -254,10 +249,11 @@ ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAG...."
               <select v-model="selectedSpeciesOption" class="form-select">
                 <option value="" disabled hidden>Choose your genome</option>
                 <optgroup label="Your Genome">
-                  <option v-for="item in nmdList" :key="item.gname" :value="item.gname">
-                    {{ item.gname.split('_').slice(-1)[0] }}
+                  <option v-for="item in nmdList" :key="item.id_for_user_display" :value="item.id_for_user_display">
+                    {{ item.gname }}
                   </option>
                 </optgroup>
+
                 <optgroup label="General Genome">
                   <option value="hg38">Homo sapiens (hg38)</option>
                 </optgroup>

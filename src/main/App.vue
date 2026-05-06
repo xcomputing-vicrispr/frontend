@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import SideBar from "../components/SideBar.vue"
 import SideBarLogged from "../components/SideBarLogged.vue"
-
-import { useAuthStore } from '../utils/globalVar'
-const auth = useAuthStore()
 </script>
 
 <template>

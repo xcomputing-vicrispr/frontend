@@ -80,24 +80,25 @@
                 <span v-else-if="item.status === 'success'" class="status-badge status-processing">Unique</span>
                 <span v-else>-</span>
               </td>
-              <!-- <td>
+              <td>
                 <div class="action-buttons">
                   <button 
-                    v-if="item.status === 'success' && item.gw_state === 'available' && item.kbstorage < 50"
+                    v-if="item.status === 'success'"
                     class="add-btn" 
                     title="genomewide" 
-                    @click="openRequestForm(item.id, item.gname)">
-                      Request
+                    @click="router.push({ path: '/genome-wide', query: { displayId: item.display_id } })">
+                      Analyze
                   </button>
                   <button 
                     v-else
                     class="add-btn disabled-btn" 
                     title="Genome not ready" 
                     disabled>
-                      Not Available
+                      Processing
                   </button>
                 </div>
-              </td> -->
+              </td>
+
               <td>
                 <div class="action-buttons">
                   <button 
@@ -119,13 +120,7 @@
             </tr>
           </tbody>
         </table>
-        <RequestGenomeWideForm 
-            v-if="showRequestForm" 
-            :genomeId="selectedGenomeId"
-            :genomeName="selectedGenomeName?.split('.')[0]"
-            @close="closeRequestForm"
-            @submit="handleRequestSubmit"
-        />
+
 
         <div v-if="filteredData.length === 0" class="empty-state">
           No genome found.
@@ -138,10 +133,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../utils/globalVar'
 import {toast} from "vue3-toastify";
 import { getAllGenomeForUser, runFaissPipeline, deleteTask, removeGenome } from '../api/api'
-import RequestGenomeWideForm from '../components/RequestGenomeWideForm.vue'
+
+
 
 
 
@@ -156,12 +151,12 @@ interface GenomeData {
 const data_non_genome = ref<GenomeData[]>([])
 const searchTerm = ref('')
 const selectedFilter = ref('all')
-const showRequestForm = ref(false)
-const auth = useAuthStore()
 const router = useRouter()
-const selectedGenomeId = ref<number | null>(null)
+const selectedGenomeDisplayId = ref<string | null>(null)
 const selectedGenomeName = ref<string | null>(null)
+
 const UID = ref<number | null>(null)
+
 
 const filteredData = computed(() => {
   return data_non_genome.value.filter((item) => {
@@ -191,48 +186,17 @@ onMounted(async () => {
       fasta_shared: item.id_use_for_us_fasta ? true : false,
     }))
   } catch (e) {
-    console.error('loi roi loi roi', e)
-    // Dữ liệu mẫu khi lỗi
-    data_non_genome.value = [
-      {
-        id: 1,
-        name: 'Genome Sample A',
-        type: 'DNA Sequence',
-        size: '2.4 GB',
-        status: 'Completed'
-      }
-    ]
+    console.error('Error loading genomes:', e)
+    toast.error('Failed to load genome data')
+    data_non_genome.value = []
   }
+
   console.log(data_non_genome.value.length)
   console.log(data_non_genome.value[0])
 })
 
-const handleRequestSubmit = async (data: any) => {
-  console.log('dâta', data.genomeId, data.genomeName, data.PAM, data.sgRNAlength,
-   data.seedRegion, data.hammingDistance, data.flankUp, data.flankDown, data.emails)
-  
-  try {
-    const xx = await runFaissPipeline(UID.value, data.genomeName, data.PAM, data.sgRNAlength,
-    data.seedRegion, data.hammingDistance, data.flankUp, data.flankDown, data.emails);
-    console.log(data)
-    toast.info("Request sent successfully, please check your mail after some minutes.")
-  } catch (error) {
-    console.error('Error:', error)
-    alert('Fail, unknown error')
-  }
-}
 
-const closeRequestForm = () => {
-  showRequestForm.value = false
-  selectedGenomeId.value = null
-  selectedGenomeName.value = null
-}
 
-const openRequestForm = (genomeId: number, genomeName: string) => {
-  selectedGenomeId.value = genomeId
-  selectedGenomeName.value = genomeName
-  showRequestForm.value = true
-}
 
 const deleteTaskIQ = async (upload_id: string, task_queue_id: string, faname: string) => {
   console.log("bam dc nut delete roi");
