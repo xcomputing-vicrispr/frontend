@@ -467,3 +467,33 @@ export const runFaissPipeline = async (
     });
   return response.data;
 }
+
+// --- Genome-Wide API (new) ---
+
+export const submitGWTask = async (
+  display_id: string, pam_seq: string, sgRNA_length: number,
+  seed_region: number, hamming_distance: number, flank_up: number, flank_down: number, emails: string[]
+) => {
+  const response = await axios.post(`${API_URL}/gw/submit`, {
+    display_id,
+    PAM: pam_seq,
+    sgRNA_length: sgRNA_length,
+    seed_region,
+    hamming_distance,
+    flank_up,
+    flank_down,
+    emails,
+  });
+  return response.data;
+}
+
+export const getGWStatus = async (hashCode: string) => {
+  const response = await axios.get(`${API_URL}/gw/status/${hashCode}`);
+  return response.data;
+}
+
+export const getGWHistory = async (genomeDisplayId: string) => {
+  const response = await axios.get(`${API_URL}/gw/history/${genomeDisplayId}`);
+  return response.data;
+}
+

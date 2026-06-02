@@ -153,16 +153,15 @@
             </div>
           </div>
 
-          <!-- Emails -->
+          <!-- Emails (Optional) -->
           <div class="form-group full-width">
-            <label class="form-label">Notification Emails</label>
+            <label class="form-label">Notification Emails <span class="optional-tag">(Optional)</span></label>
             <div v-for="(email, index) in formData.emails" :key="index" class="email-row">
               <input
                 type="email"
                 class="form-input"
                 v-model="formData.emails[index]"
-                placeholder="Enter email address..."
-                required
+                placeholder="Enter email address (optional)..."
               />
               <div class="email-actions">
                 <button type="button" class="action-btn add" @click="addEmail" title="Add email">
@@ -200,7 +199,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getGenomeMetadata, runFaissPipeline } from '../api/api'
+import { getGenomeMetadata, submitGWTask } from '../api/api'
 import { toast } from 'vue3-toastify'
 
 const route = useRoute()
@@ -265,7 +264,9 @@ onMounted(() => {
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const validateEmails = () => {
-  return formData.value.emails.every(email => emailRegex.test(email.trim()));
+  const nonEmpty = formData.value.emails.filter(e => e.trim());
+  if (nonEmpty.length === 0) return true;  // optional — no emails is valid
+  return nonEmpty.every(email => emailRegex.test(email.trim()));
 }
 
 const incrementValue = (field: keyof typeof formData.value, min: number, max: number) => {
@@ -308,7 +309,10 @@ const handleSubmit = async () => {
   
   isSubmitting.value = true
   try {
-    await runFaissPipeline(
+    // Filter out empty emails
+    const validEmails = formData.value.emails.filter(e => e.trim())
+    
+    const result = await submitGWTask(
       formData.value.displayId, 
       formData.value.PAM, 
       formData.value.sgRNAlength,
@@ -316,14 +320,23 @@ const handleSubmit = async () => {
       formData.value.hammingDistance, 
       formData.value.flankUp, 
       formData.value.flankDown, 
-      formData.value.emails
+      validEmails
     )
-    toast.success("Request submitted successfully! Tracking analysis...")
-    // Navigate to tracking page
-    router.push({ name: 'genome-tracking', params: { id_display: formData.value.displayId } })
+    
+    if (result.cached && result.state === 'success') {
+      toast.success('Results found from cache!')
+    } else if (result.cached) {
+      toast.info('Task already in progress, redirecting to results...')
+    } else {
+      toast.success('Request submitted successfully!')
+    }
+    
+    // Navigate to result page using hashing_code
+    router.push({ name: 'gw-result', params: { hashCode: result.hashing_code } })
   } catch (error: any) {
     console.error('Error submitting request:', error)
-    toast.error(`Submission failed: ${error?.message || 'Internal Server Error'}`)
+    const detail = error?.response?.data?.detail || error?.message || 'Internal Server Error'
+    toast.error(`Submission failed: ${detail}`)
   } finally {
     isSubmitting.value = false
   }
@@ -605,5 +618,12 @@ const handleSubmit = async () => {
   .gw-title {
     font-size: 24px;
   }
+}
+
+.optional-tag {
+  font-weight: 400;
+  color: #6c757d;
+  font-size: 12px;
+  font-style: italic;
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { getTaskHistory, getGenomeMetadata } from '../api/api';
+import { getTaskHistory, getGenomeMetadata, getGWHistory } from '../api/api';
 import { useRouter, useRoute } from 'vue-router';
 import { toast } from 'vue3-toastify';
 
@@ -15,6 +15,7 @@ const hasSearched = ref(false);
 // Data state
 const genomeMetadata = ref<any>(null);
 const taskHistory = ref<any[]>([]);
+const gwHistory = ref<any[]>([]);
 
 // Polling state
 let pollingTimer: ReturnType<typeof setInterval> | null = null;
@@ -60,6 +61,14 @@ const startPolling = () => {
         // Silently fail on poll
       }
 
+      // Refresh GW history
+      try {
+        const gwHist = await getGWHistory(searchID);
+        gwHistory.value = gwHist;
+      } catch (e) {
+        // Silently fail on poll
+      }
+
       // Stop polling if everything is terminal
       if (!needsPolling.value) {
         stopPolling();
@@ -98,6 +107,9 @@ const handleSearch = async (searchID?: string) => {
     const history = await getTaskHistory(id);
     taskHistory.value = history;
 
+    // Fetch GW history
+    await fetchGWHistory(id);
+
     // 2. Fetch Genome Metadata
     try {
       const meta = await getGenomeMetadata(id);
@@ -118,6 +130,17 @@ const handleSearch = async (searchID?: string) => {
     toast.error('Error occurred while fetching tracker data');
   } finally {
     isSearching.value = false;
+  }
+};
+
+// Fetch GW history in parallel
+const fetchGWHistory = async (id: string) => {
+  try {
+    const gwHist = await getGWHistory(id);
+    gwHistory.value = gwHist;
+  } catch (e) {
+    console.warn('Could not fetch GW history:', e);
+    gwHistory.value = [];
   }
 };
 
@@ -153,12 +176,17 @@ const handleReset = () => {
   hasSearched.value = false;
   displayID_input.value = '';
   taskHistory.value = [];
+  gwHistory.value = [];
   genomeMetadata.value = null;
   router.replace({ name: 'genome-tracking' });
 };
 
 const viewResult = (queryId: string) => {
   router.push({ name: 'result', params: { id: queryId } });
+};
+
+const viewGWResult = (hashCode: string) => {
+  router.push({ name: 'gw-result', params: { hashCode } });
 };
 
 // On mount: check URL param and auto-search
@@ -278,6 +306,45 @@ onUnmounted(() => {
               </tr>
               <tr v-if="taskHistory.length === 0">
                 <td colspan="7" class="empty-cell">No task history found for this ID.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Genome-Wide Task History -->
+      <div class="timeline-card" v-if="gwHistory.length > 0">
+        <div class="table-header">
+          <h3>Genome-Wide History</h3>
+          <span class="task-count gw-count">{{ gwHistory.length }} tasks</span>
+        </div>
+        
+        <div class="table-wrapper">
+          <table class="timeline-table">
+            <thead>
+              <tr>
+                <th>Hash Code</th>
+                <th>PAM</th>
+                <th>sgRNA</th>
+                <th>Created Time</th>
+                <th>Hits</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="task in gwHistory" :key="task.hashing_code">
+                <td class="uuid-cell" :title="task.hashing_code">{{ task.hashing_code?.slice(0, 12) }}...</td>
+                <td><span class="type-badge gw-badge">{{ task.pam }}</span></td>
+                <td>{{ task.sgrna_len }}bp</td>
+                <td class="time-cell">{{ formatTime(task.created_at) }}</td>
+                <td class="hits-cell">{{ task.result_count || 0 }}</td>
+                <td>
+                  <span :class="['status-badge', getStatusClass(task.state)]">{{ task.state }}</span>
+                </td>
+                <td class="action-cell">
+                  <button @click="viewGWResult(task.hashing_code)" class="view-btn">Details</button>
+                </td>
               </tr>
             </tbody>
           </table>
