@@ -15,30 +15,32 @@ export const selectedForOption = ref('CRISPRko');
 
 
 export const getData = async (user_id: string) => {
-  const response = await axios.post(`${API_URL}/getData`, {
-    user_id: user_id
+  const response = await axios.get(`${API_URL}/getData`, {
+    params: { user_id: user_id }
   });
   return response.data;
 };
 
 export const getSeq = async (gt: string) => {
-  const response = await axios.post(`${API_URL}/getSeq`, {
-    gen_name: gt
+  const response = await axios.get(`${API_URL}/getSeq`, {
+    params: { gen_name: gt }
   });
   return response.data;
 };
 
 export const gene_id_theo_tt = async (trait_name: string, species: string) => {
-  const response = await axios.post(`${API_URL}/getGeneID`, {
-    tt: trait_name,
-    species: species
+  const response = await axios.get(`${API_URL}/getGeneID`, {
+    params: {
+      tt: trait_name,
+      species: species
+    }
   });
   return response.data;
 };
 
 export const getsgRNAListFromFile = async (id: string) => {
-  const response = await axios.post(`${API_URL}/api/getsgRNAListFromFile`, {
-    idfile: id
+  const response = await axios.get(`${API_URL}/api/getsgRNAListFromFile`, {
+    params: { idfile: id }
   });
   return response.data;
 };
@@ -68,61 +70,57 @@ export const getPrimer = async (namefilee: string, idRowe: string,
 };
 
 export const getLindelPre = async (name: string, idRow: string) => {
-  const response = await axios.post(`${API_URL}/api/getLindelPre`, {
-    idfile: name,
-    idRow: idRow
+  const response = await axios.get(`${API_URL}/api/getLindelPre`, {
+    params: { idfile: name, idRow: idRow }
   });
   return response.data;
 };
 
 export const getREData = async (name: string, idRow: string) => {
-  const response = await axios.post(`${API_URL}/api/getREData`, {
-    idfile: name,
-    idRow: idRow
+  const response = await axios.get(`${API_URL}/api/getREData`, {
+    params: { idfile: name, idRow: idRow }
   });
   return response.data;
 };
 
 export const getScoreDetails = async (name: string, idRow: string) => {
-  const response = await axios.post(`${API_URL}/api/getScoreDetails`, {
-    idfile: name,
-    idRow: idRow
+  const response = await axios.get(`${API_URL}/api/getScoreDetails`, {
+    params: { idfile: name, idRow: idRow }
   });
   return response.data;
 };
 
 export const getMMEJDetails = async (name: string, idRow: string) => {
-  const response = await axios.post(`${API_URL}/api/getMMEJDetails`, {
-    idfile: name,
-    idRow: String(idRow)
+  const response = await axios.get(`${API_URL}/api/getMMEJDetails`, {
+    params: { idfile: name, idRow: String(idRow) }
   });
   return response.data;
 };
 
 
 export const getSingleBowtieDetails = async (name: string, idRow: string) => {
-  const response = await axios.post(`${API_URL}/api/getSingleBowtieDetails`, {
-    idfile: name,
-    idRow: idRow
+  const response = await axios.get(`${API_URL}/api/getSingleBowtieDetails`, {
+    params: { idfile: name, idRow: idRow }
   });
   return response.data;
 };
 
 export const getFastaData = async (twobitfile: string, loca: string, s1: number, s2: number) => {
-  const response = await axios.post(`${API_URL}/api/getFastaData`, {
-    twobitfile: twobitfile,
-    loca: loca,
-    s1: s1,
-    s2: s2
+  const response = await axios.get(`${API_URL}/api/getFastaData`, {
+    params: {
+      twobitfile: twobitfile,
+      loca: loca,
+      s1: s1,
+      s2: s2
+    }
   });
   return response.data;
 };
 
 
 export const checkPosition = async (task_id: string, queue_name: string) => {
-  const response = await axios.post(`${API_URL}/api/checkPosition`, {
-    task_id: task_id,
-    queue_name: queue_name
+  const response = await axios.get(`${API_URL}/api/checkPosition`, {
+    params: { task_id: task_id, queue_name: queue_name }
   });
   return response.data;
 };
@@ -394,9 +392,9 @@ export const addNewGenomeToDB = async (tabssid: string, gname: string, owner_id:
   return response.data;
 }
 
-export const getAllGenomeForUser = async (owner_id: string) => {
-    const response = await axios.post(`${API_URL}/non_model/getAllGenomeForUser`, {
-    owner_id: owner_id
+export const getAllGenomeForUser = async (owner_id: number | string) => {
+    const response = await axios.get(`${API_URL}/non_model/getAllGenomeForUser`, {
+    params: { owner_id }
   });
   return response.data;
 }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import {toast} from "vue3-toastify";
-import {createDataForNonModel, cleanTmp, API_URL} from "../api/api.ts";
-import { uploadChunk, mergeChunks, checkDuplicateFiles, addNewGenomeToDB, getAllGenomeForUser } from "../api/api";
+import { toast } from "vue3-toastify";
+import { createDataForNonModel, cleanTmp, API_URL } from "../api/api.ts";
+import { uploadChunk, mergeChunks, addNewGenomeToDB } from "../api/api";
 import { useRouter } from 'vue-router'
 
-
+type UploadFileType = "fasta" | "annotation"
 
 const fastaFile = ref<File | null>(null)
 const annotationFile = ref<File | null>(null)
@@ -17,7 +17,6 @@ const tabSessionId = ref<string>("")
 
 const fastaUploaded = ref(false)
 const annoUploaded = ref(false)
-const UID = ref("" as any)
 const canSubmit = computed(() => fastaUploaded.value && annoUploaded.value)
 
 const router = useRouter()
@@ -25,26 +24,38 @@ const fastaSize = ref<number | null>(null)
 const annotationSize = ref<number | null>(null)
 const hasSubmitted = ref(false);
 
-const existGenome = ref(null)
-
 const isUnmounted = ref(false);
-const defaultName = ref("3_-#4_-$*(_6");
+const DEFAULT_FILE_NAME = "3_-#4_-$*(_6";
 
-const CHUNK_SIZE = 1024 * 1024; 
+const CHUNK_SIZE = 1024 * 1024;
 const fastaProgress = ref(0);
-const annoProgress = ref(0);   
+const annoProgress = ref(0);
 
-const checkDuplicateName = (namefile: string): 0 | 1 => {
-  for (const x of existGenome.value) { 
-    if (namefile === x) {
-      return 1; 
+const fafa = ref(DEFAULT_FILE_NAME);
+const anno = ref(DEFAULT_FILE_NAME);
+
+const stripKnownExtension = (filename: string, fileType: UploadFileType): string => {
+  let base = filename.split(/[\\/]/).pop() || filename;
+
+  if (fileType === "fasta") {
+    if (base.toLowerCase().endsWith(".gz")) {
+      base = base.slice(0, -3);
+    }
+
+    for (const ext of [".fasta", ".fna", ".fa"]) {
+      if (base.toLowerCase().endsWith(ext)) {
+        return base.slice(0, -ext.length);
+      }
+    }
+    return base;
+  }
+
+  for (const ext of [".gff3", ".gtf", ".gff"]) {
+    if (base.toLowerCase().endsWith(ext)) {
+      return base.slice(0, -ext.length);
     }
   }
-  return 0; 
-};
-
-const getUniqueFileName = (originalName: string) => {
-  return `${tabSessionId.value}_${originalName}`
+  return base;
 }
 
 const totalFastaChunks = computed(() =>
@@ -54,124 +65,93 @@ const totalAnnoChunks = computed(() =>
   annotationFile.value ? Math.ceil(annotationFile.value.size / CHUNK_SIZE) : 0
 );
 
-const handleFastaChange = async (e: Event) => {
-  if (fastaUploaded.value == null) {
-    return;
-  }
-  const target = e.target as HTMLInputElement
-  if (target.files?.length) {
-    fastaFile.value = target.files[0]
-    fastaSize.value = target.files[0].size
-  }
+const resetFastaSelection = () => {
+  if (fastaInputRef.value) fastaInputRef.value.value = '';
+  fastaFile.value = null;
+  fastaSize.value = null;
+  fastaProgress.value = 0;
+  fastaUploaded.value = false;
+  fafa.value = DEFAULT_FILE_NAME;
+}
 
-  if (annotationFile.value != null && fastaFile.value.name.split('.')[0] !== annotationFile.value.name.split('.')[0]) {
-    console.log(fastaFile.value)
-    console.log(annotationFile.value)
-    toast.error("ten file phai giong nhau")
-    fastaFile.value = null
-    fastaSize.value = null
-    fastaProgress.value = 0
-    // Reset input
-    if (fastaInputRef.value) {
-      fastaInputRef.value.value = ''
-    }
+const resetAnnotationSelection = () => {
+  if (annotationInputRef.value) annotationInputRef.value.value = '';
+  annotationFile.value = null;
+  annotationSize.value = null;
+  annoProgress.value = 0;
+  annoUploaded.value = false;
+  anno.value = DEFAULT_FILE_NAME;
+}
+
+const handleFastaChange = async (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const selected = target.files?.[0]
+  if (!selected) return
+
+  fastaFile.value = selected
+  fastaSize.value = selected.size
+  fafa.value = selected.name
+
+  if (annotationFile.value != null && stripKnownExtension(selected.name, "fasta") !== stripKnownExtension(annotationFile.value.name, "annotation")) {
+    toast.error("Filename must be same")
+    resetFastaSelection()
     return
   }
 
-  // const checkDup = checkDuplicateName(fastaFile.value.name.split('.')[0])
-  // if (checkDup) {
-  //   toast.error("The genome you uploaded has a name that conflicts with one you already have")
-  //   if (fastaInputRef.value) {
-  //     fastaInputRef.value.value = ''
-  //   }
-  //   fastaFile.value = null
-  //   fastaSize.value = null
-  //   fastaProgress.value = 0
-  //   return
-  // }
-
   try {
     fastaUploaded.value = false
-    const fileName = fastaFile.value?.name || "3_-#4_-$*(_6"
-    const xxx = await cleanTmp(tabSessionId.value, 0, "fasta", fileName);
+    await cleanTmp(tabSessionId.value, 0, "fasta", selected.name);
     toast.success("Fasta uploading...");
-    const fastaPromise = await uploadOneFile(
-      0, fastaFile.value, "fasta", (p) => (fastaProgress.value = p)
+    await uploadOneFile(
+      0, selected, "fasta", (p) => (fastaProgress.value = p)
     );
-    fastaUploaded.value = true 
+    fastaUploaded.value = true
   } catch (err: any) {
     console.error(err)
     toast.error(`Upload FASTA Error: ${err?.message || err}`)
-    // Reset input TRƯỚC khi set null
-    if (fastaInputRef.value) {
-      fastaInputRef.value.value = ''
-    }
-    fastaFile.value = null
-    fastaSize.value = null
-    fastaProgress.value = 0
-    fastaUploaded.value = false
+    resetFastaSelection()
   }
 }
 
 const handleAnnoChange = async (e: Event) => {
   const target = e.target as HTMLInputElement
-  if (target.files?.length) {
-    annotationFile.value = target.files[0]
-    annotationSize.value = target.files[0].size
-  }
+  const selected = target.files?.[0]
+  if (!selected) return
 
-  if(fastaFile.value != null && fastaFile.value.name.split('.')[0] !== annotationFile.value.name.split('.')[0]) {
+  annotationFile.value = selected
+  annotationSize.value = selected.size
+  anno.value = selected.name
+
+  if (fastaFile.value != null && stripKnownExtension(fastaFile.value.name, "fasta") !== stripKnownExtension(selected.name, "annotation")) {
     toast.error("Filename must be same")
-    // Reset input TRƯỚC khi set null
-    if (annotationInputRef.value) {
-      annotationInputRef.value.value = ''
-    }
-    annotationFile.value = null
-    annotationSize.value = null
+    resetAnnotationSelection()
     return
   }
 
-  // const checkDup = checkDuplicateName(annotationFile.value.name.split('.')[0])
-  // if (checkDup) {  
-  //   toast.error("The genome you uploaded has a name that conflicts with one you already have")
-
-  //   if (annotationInputRef.value) {
-  //     annotationInputRef.value.value = ''
-  //   }
-  //   annotationFile.value = null
-  //   annotationSize.value = null  
-  //   return
-  // }
-
   try {
     annoUploaded.value = false
-    const fileName = annotationFile.value?.name || "3_-#4_-$*(_6"
-    const xxx = await cleanTmp(tabSessionId.value, 0, "annotation", fileName);
+    await cleanTmp(tabSessionId.value, 0, "annotation", selected.name);
     toast.success("Annotation uploading");
-    const annoPromise = await uploadOneFile(
-      0, annotationFile.value, "annotation", (p) => (annoProgress.value = p)
+    await uploadOneFile(
+      0, selected, "annotation", (p) => (annoProgress.value = p)
     );
     annoUploaded.value = true
   } catch (err: any) {
     console.error(err)
     toast.error(`Upload Annotation error: ${err?.message || err}`)
-    // Reset input before set null
-    if (annotationInputRef.value) {
-      annotationInputRef.value.value = ''
-    }
-    annotationFile.value = null
-    annotationSize.value = null
-    annoProgress.value = 0
-    annoUploaded.value = false
+    resetAnnotationSelection()
   }
 }
 
 const SetUpFileCanThiet = async (id: number, display_id: string) => {
+  if (!fastaFile.value || !annotationFile.value) return;
+
   try {
     await createDataForNonModel(tabSessionId.value, id, fastaFile.value.name, annotationFile.value.name, display_id);
     toast.success("Successfully upload, please wait some minutes to processing");
   } catch (err: any) {
     toast.error(`fail: ${err.message}`);
+    throw err;
   }
 }
 
@@ -179,68 +159,57 @@ function generateId(): string {
   return `${Date.now()}_${Math.random().toString(36).substring(2, 10)}`
 }
 
-async function uploadOneFile(id: number, file: File, fileType: "fasta" | "annotation", showTienDo: (n:number)=>void) {
+async function uploadOneFile(id: number, file: File, fileType: UploadFileType, showTienDo: (n:number)=>void) {
   const fileId = `${generateId()}_${file.name}_${file.size}`;
   const total = Math.ceil(file.size / CHUNK_SIZE);
 
   for (let index = 0; index < total; index++) {
     if (isUnmounted.value) return;
-    console.log("index", index);
-    console.log("total", total);
     const start = index * CHUNK_SIZE;
     const end = Math.min(file.size, start + CHUNK_SIZE);
     const chunk = file.slice(start, end);
 
-    console.log("chunk", 11111111111);
-    let x = await uploadChunk(tabSessionId.value, id, chunk, fileId, file.name, index, total, fileType);
-    console.log("chunk", 2222222222);
-
-    let percent = Math.round(((index + 1) / total) * 100)
-    console.log(percent);
-    showTienDo(percent);
-    console.log(index);
+    await uploadChunk(tabSessionId.value, id, chunk, fileId, file.name, index, total, fileType);
+    showTienDo(Math.round(((index + 1) / total) * 100));
   }
+
   try {
-    const mergeRes = await mergeChunks(tabSessionId.value, id, fileId, file.name, total, fileType);
-    return mergeRes;
+    return await mergeChunks(tabSessionId.value, id, fileId, file.name, total, fileType);
   } catch (err: any){
-    throw new Error(err.message || "loi");
+    throw new Error(err.message || err || "Merge failed");
   }
 };
 
 const handleUploadProcess = async () => {
   console.time("handleUploadProcess")
   if (!fastaFile.value || !annotationFile.value) {
-    toast.error("Vui lòng chọn cả 2 file.");
+    toast.error("Vui long chon ca 2 file.");
     return;
   }
-  console.log("fastaFile", fastaFile.value);
+
   hasSubmitted.value = true;
   try {
-    const addDB = await addNewGenomeToDB(tabSessionId.value, fastaFile.value.name.split('.')[0], 0, fastaFile.value.size, "pending", "");
-    SetUpFileCanThiet(0, addDB.display_id);
+    const genomeName = stripKnownExtension(fastaFile.value.name, "fasta");
+    const addDB = await addNewGenomeToDB(tabSessionId.value, genomeName, 0, fastaFile.value.size, "pending", "");
+    await SetUpFileCanThiet(0, addDB.display_id);
     console.timeEnd("handleUploadProcess");
     router.push({ name: 'genome-tracking', params: { id_display: addDB.display_id } })
   } catch (error: any) {
-    console.error("Lỗi:", error);
+    hasSubmitted.value = false;
+    cleanTempFiles();
+    console.error("Loi:", error);
     router.push({
       name: 'error',
       state: {
         errorStatus: error.response?.status || 500,
-        errorDetail: error.response?.data?.detail || "Đã xảy ra lỗi không xác định"
+        errorDetail: error.response?.data?.detail || "Da xay ra loi khong xac dinh"
       }
     });
   }
 };
 
-const fafa = ref("3_-#4_-$*(_6");
-const anno = ref("3_-#4_-$*(_6)");
-
 const cleanTempFiles = () => {
-
-   if (!UID.value) return;
-
-  if (!tabSessionId.value) return;
+  if (!tabSessionId.value || hasSubmitted.value) return;
 
   try {
     const payloads = [
@@ -254,29 +223,18 @@ const cleanTempFiles = () => {
       navigator.sendBeacon(`${API_URL}/non_model/cleanTmplea`, blob);
     }
   } catch (err) {
-    console.error("❌ Failed to send beacon:", err);
-    toast.error("Failed to clean temp files");
+    console.error("Failed to send cleanup beacon:", err);
   }
 }
 
-onMounted(async () => {
-  const result = await getAllGenomeForUser(0)
-  existGenome.value = result.map(item => item.gname)
-
-  console.log(existGenome.value)
-
+onMounted(() => {
   tabSessionId.value = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-  UID.value = 0
-  fafa.value = fastaFile.value?.name || "3_-#4_-$*(_6";
-  anno.value = annotationFile.value?.name || "3_-#4_-$*(_6";
   window.addEventListener('beforeunload', cleanTempFiles);
 });
 
 onUnmounted(() => {
   isUnmounted.value = true;
   if (!hasSubmitted.value) {
-    fafa.value = fastaFile.value?.name || "3_-#4_-$*(_6";
-    anno.value = annotationFile.value?.name || "3_-#4_-$*(_6";
     cleanTempFiles();
   }
   window.removeEventListener('beforeunload', cleanTempFiles);
@@ -291,11 +249,11 @@ onUnmounted(() => {
 
       <div class="upload-group">
         <div class="upload-item">
-          <label class="upload-label">Sequence File (.fna or .fa)</label>
+          <label class="upload-label">Sequence File (.fa, .fna, .fasta, optional .gz)</label>
           <input 
             ref="fastaInputRef"
             type="file" 
-            accept=".fna,.fa" 
+            accept=".fa,.fna,.fasta,.fa.gz,.fna.gz,.fasta.gz" 
             @change="handleFastaChange"
             class="file-input"
           />

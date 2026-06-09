@@ -15,12 +15,6 @@
       </div>
     </section>
 
-    <div class="main-content">
-      <div class="notice-highlight">
-        <p><strong>Custom genome upload:</strong> Sign in to upload your own FASTA + annotation, or try <strong>hg38</strong> (human) without login.</p>
-      </div>
-    </div>
-
     <footer class="footer-lite">
       <div class="footer-grid">
         <div class="footer-item">
